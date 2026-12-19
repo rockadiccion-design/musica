@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablaturas rápidas</title>
+<meta name="claude:search" content="Una libreta para anotar ideas de guitarra o bajo en tablatura, tocando la cuerda y el traste con botones grandes en vez de escribir guiones. Cada idea se guarda con nombre y fecha y se puede copiar como tablatura de texto. Se ve como una tablatura escrita a mano en papel blanco, con un cursor rojo. También sirve como editor de tabs, bloc de riffs o cuaderno de música.">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tablaturas">
+<meta name="theme-color" content="#141516">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#141516);--ink:light-dark(#161616,#ecebe5);--line:light-dark(#2b2b2b,#b9b6ad);
+--mut:light-dark(#6a6862,#9c998f);--acc:light-dark(#d8342a,#ff6157);--accbg:light-dark(#fde4e0,#41201d);
+--panel:light-dark(#efede5,#1e2022);--key:light-dark(#fff,#27292c);--keyb:light-dark(#d6d2c7,#3b3e42)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit;touch-action:manipulation}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:12px 16px 40px;display:grid;gap:20px}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font:700 34px/1.05 Kalam,cursive;margin:6px 0 0}
+h2{font:700 24px/1.1 Kalam,cursive;margin:0 0 10px}
+.small{font-size:13px;color:var(--mut)}
+.top{display:grid;gap:8px;margin-top:6px}
+#name{width:100%;font:700 17px/1.2 Kalam,cursive;border:0;border-bottom:2px solid var(--keyb);background:transparent;padding:6px 2px}
+#name:focus{border-bottom-color:var(--acc);outline:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid var(--keyb);background:var(--key);min-height:44px}
+.bar3{display:grid;grid-template-columns:auto minmax(0,1fr) 48px;gap:8px;align-items:center}
+.bar3 select{width:100%;padding:8px 8px;text-overflow:ellipsis}
+#new{padding:0;font-size:28px;line-height:1;font-weight:400}
+.ghost{border:1px solid var(--keyb);background:var(--key);border-radius:10px;padding:8px 14px;min-height:44px}
+#paper{position:relative;max-height:46vh;overflow-y:auto;padding:10px 0 6px;border-top:1px solid var(--keyb);border-bottom:1px solid var(--keyb);margin-top:10px}
+.sys{display:flex;margin:4px 0 14px}
+.lab{width:30px;flex:none;display:grid}
+.lab b{height:30px;display:grid;place-items:center end;padding-right:6px;font:600 13px "JetBrains Mono",monospace;color:var(--mut)}
+.lab b.on{color:var(--acc)}
+.cols{display:flex;border-left:3px double var(--line)}
+.col{flex:none;display:grid;cursor:pointer}
+.col.cur{background:var(--accbg)}
+.cell{height:30px;display:grid;place-items:center;background:linear-gradient(var(--line),var(--line)) center/100% 1.5px no-repeat}
+.cell span{font:700 19px/1 Kalam,cursive;background:var(--bg);padding:0 2px;border-radius:4px}
+.col.cur .cell span{background:var(--accbg)}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--acc);border-radius:6px}
+.col.bar{background:linear-gradient(var(--line),var(--line)) center/2px calc(100% - 30px) no-repeat}
+.col.bar .cell{background:linear-gradient(var(--line),var(--line)) center/100% 1.5px no-repeat}
+.col.rs{background:linear-gradient(var(--line),var(--line)) 3px center/3px calc(100% - 30px) no-repeat,linear-gradient(var(--line),var(--line)) 9px center/1.5px calc(100% - 30px) no-repeat}
+.col.re{background:linear-gradient(var(--line),var(--line)) right 3px center/3px calc(100% - 30px) no-repeat,linear-gradient(var(--line),var(--line)) right 9px center/1.5px calc(100% - 30px) no-repeat}
+.col.rs .cell{place-items:center end;padding-right:2px}.col.re .cell{place-items:center start;padding-left:2px}
+.cell i{font-style:normal;font-size:9px;line-height:1;color:var(--line)}
+.col.bar.cur{outline:2px solid var(--acc);outline-offset:-2px;border-radius:4px}
+.hbtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#hzBtn,#hzFlip{min-height:40px;padding:6px 12px;font-size:14px}
+/* horizontal view: tab on the left half, controls on the right half; turned 90° when the screen is upright */
+main.hz{position:fixed;left:50%;top:50%;z-index:50;background:var(--bg);transform:translate(-50%,-50%) rotate(var(--rot,0deg));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:8px 12px;overflow:hidden}
+main.hz .lhalf{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+main.hz .rhalf{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
+/* the header is only the small view buttons, floating at the top right beside the idea's name */
+.lhalf{position:relative}
+/* upright view: name, menus and tab stay pinned at the top while the controls below scroll */
+main:not(.hz) .lhalf{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:4px}
+main:not(.hz) #paper{max-height:40vh}
+header{position:absolute;top:2px;right:0;z-index:2}
+header h1,#status{display:none}
+.hbtns{gap:4px;flex-wrap:nowrap}
+#hzBtn,#hzFlip,#tabOnly{min-height:36px;min-width:40px;padding:0 8px;font-size:17px;line-height:1}
+#tabOnly{font-size:14px}
+/* tab only: the editing half and the name and menus step aside */
+main.hz.tabonly{grid-template-columns:minmax(0,1fr)}
+main.hz.tabonly .rhalf,main.hz.tabonly .top,main.hz.tabonly .hint{display:none}
+main.hz.tabonly #paper{margin-top:40px}
+#name{padding-right:52px}
+main.hz #name{font-size:16px;padding:2px 90px 2px 2px;min-height:34px}
+main.hz .top{gap:6px;margin-top:0}
+main.hz #meta{display:none}
+main.hz #paper{flex:1;max-height:none;min-height:0;margin-top:6px}
+main.hz .hint{min-height:0;margin:2px 0}
+main.hz .k{min-height:40px}
+main.hz .pad,main.hz .marks,main.hz .acts{margin-top:6px;gap:5px}
+main.hz #chords{margin:0 0 8px}
+body.hzOn{overflow:hidden}
+body.hzOn aside{visibility:hidden}
+.hint{min-height:20px;font-size:14px;color:var(--acc);margin:4px 0}
+.strs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.k{min-height:46px;border-radius:12px;border:1px solid var(--keyb);background:var(--key);font:700 20px/1 Kalam,cursive;padding:0}
+.k.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.strs .k{font:600 16px "JetBrains Mono",monospace}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.marks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.marks .k{font:600 18px "JetBrains Mono",monospace;background:var(--panel)}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.acts .k{font:600 15px "Hanken Grotesk",sans-serif;background:var(--panel)}
+.acts .k.on{background:var(--acc);color:#fff}
+.acts .wide{grid-column:1/-1}
+#chords{margin:4px 0 10px;background:var(--panel);border-radius:14px;padding:12px;display:grid;gap:8px}
+#chords[hidden]{display:none}
+.pad[hidden],.strs[hidden],.marks[hidden]{display:none}
+#chords h3{margin:0;font:700 20px/1.1 Kalam,cursive}
+.cg{display:grid;gap:6px}
+.roots{grid-template-columns:repeat(6,minmax(0,1fr))}
+.types{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rstr{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#chords .k{min-height:44px;font:600 16px "Hanken Grotesk",sans-serif;background:var(--key)}
+#chords .k.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.lbl{font-size:13px;color:var(--mut)}
+#chPrev{font:600 15px "JetBrains Mono",monospace;overflow-wrap:anywhere;min-height:22px}
+#chPrev b{font:700 22px Kalam,cursive;margin-right:8px}
+.chgo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px}
+#chPut{border:0;background:var(--ink);color:var(--bg);border-radius:12px;min-height:48px;font-weight:700}
+.copy{margin-top:14px;display:grid;gap:8px}
+.main{border:0;background:var(--ink);color:var(--bg);border-radius:12px;min-height:48px;font-weight:700;font-size:17px}
+pre{overflow-x:auto;background:var(--panel);border-radius:10px;padding:12px;font:13px/1.45 "JetBrains Mono",monospace;margin:0}
+details summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}
+aside{background:var(--panel);border-radius:16px;padding:16px}
+#list{display:grid;gap:6px}
+.it{display:flex;gap:6px;align-items:stretch}
+.it .open{flex:1;text-align:left;border:1px solid var(--keyb);background:var(--key);border-radius:12px;padding:8px 12px;min-height:52px}
+.it .open.now{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.it .open b{display:block;font:700 18px/1.2 Kalam,cursive;overflow-wrap:anywhere}
+.pick{display:grid;place-items:center;width:40px;flex:none;cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--acc);margin:0}
+.it .del{border:1px solid var(--keyb);background:transparent;border-radius:12px;padding:0 12px;font-size:14px;color:var(--mut);min-width:64px}
+.it .del.sure{background:var(--acc);color:#fff;border-color:var(--acc)}
+.empty{color:var(--mut);font-size:15px}
+@media(prefers-reduced-motion:no-preference){.k:active{transform:scale(.96)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<main id="main">
+ <div class="lhalf">
+  <header>
+    <h1>Tablaturas</h1>
+    <div class="hbtns"><span class="small" id="status">Cargando tus ideas…</span><button class="ghost" id="tabOnly" hidden title="Ver solo la tablatura">Solo tab</button><button class="ghost" id="hzFlip" hidden aria-label="Girar al otro lado" title="Girar al otro lado">⟲</button><button class="ghost" id="hzBtn" aria-label="Vista horizontal" title="Vista horizontal">⤢</button></div>
+  </header>
+  <div class="top">
+    <input id="name" aria-label="Nombre de la idea" maxlength="80" autocomplete="off">
+    <div class="bar3">
+      <select id="inst" aria-label="Instrumento"><option value="g">Guitarra</option><option value="b">Bajo</option></select>
+      <select id="tun" aria-label="Afinación"></select>
+      <button class="ghost" id="new" aria-label="Nueva idea" title="Nueva idea">+</button>
+    </div>
+    <div class="small" id="meta" hidden></div>
+  </div>
+
+  <div id="paper" aria-label="Tablatura. Toca una nota para ir a ella."></div>
+  <div class="hint" id="hint" role="status"></div>
+ </div>
+ <div class="rhalf">
+  <section id="chords" hidden aria-label="Acordes">
+    <div class="chgo"><button class="k" id="chAlt">Otra forma</button><button id="chPut">Poner acorde</button></div>
+    <div id="chPrev"></div>
+    <div class="lbl">Tónica</div>
+    <div class="cg roots" id="chRoots"></div>
+    <div class="lbl">Tipo</div>
+    <div class="cg types" id="chTypes"></div>
+    <div class="lbl">Tónica en la cuerda</div>
+    <div class="cg rstr" id="chStrs"></div>
+  </section>
+
+  <div class="strs" id="strs" aria-label="Cuerda"></div>
+  <div class="pad" id="pad" aria-label="Traste"></div>
+  <div class="marks" id="marks">
+    <button class="k" data-m="h" title="Hammer-on">h</button>
+    <button class="k" data-m="p" title="Pull-off">p</button>
+    <button class="k" data-m="/" title="Slide subiendo">/</button>
+    <button class="k" data-m="\" title="Slide bajando">\</button>
+    <button class="k" data-m="b" title="Bend">b</button>
+    <button class="k" data-m="~" title="Vibrato">~</button>
+    <button class="k" data-x="1" title="Nota muerta">x</button>
+  </div>
+  <div class="acts">
+    <button class="k" id="left" aria-label="Columna anterior">←</button>
+    <button class="k" id="right" aria-label="Columna siguiente o espacio">→</button>
+    <button class="k" id="ins">Insertar</button>
+    <button class="k" id="bar" aria-label="Barra de compás">| Compás</button>
+    <button class="k" id="chord" aria-pressed="false">Acorde</button>
+    <button class="k" id="undo">Deshacer</button>
+    <button class="k" id="rs" aria-label="Inicio de repetición">|: Rep.</button>
+    <button class="k" id="re" aria-label="Fin de repetición">:| Rep.</button>
+    <button class="k wide" id="back">Borrar</button>
+  </div>
+
+  <div class="copy">
+    <button class="main" id="copy">Copiar como texto</button>
+    <details id="det"><summary>Ver como texto</summary><pre id="ascii"></pre></details>
+  </div>
+ </div>
+</main>
+
+<aside>
+  <h2>Tus ideas</h2>
+  <div id="list"></div>
+  <button class="ghost" id="export" style="width:100%;margin-top:12px">Exportar todas las ideas (Word)</button>
+  <button class="ghost" id="exportTxt" style="width:100%;margin-top:6px;border:0;background:transparent;color:var(--mut);font-size:14px">o como texto simple (.txt)</button>
+  <p class="small" id="pickNote"></p>
+  <button class="ghost" id="unpick" hidden style="border:0;background:transparent;color:var(--mut);font-size:14px;padding:0 4px;min-height:36px">Quitar selección</button>
+  <p class="small" id="expMsg" role="status"></p>
+  <pre id="expPre" hidden></pre>
+  <p class="small" id="drumNote" hidden></p>
+  <p class="small" id="where"></p>
+<div class="pwaBk" style="margin-top:14px;padding-top:10px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)">
+  <p class="small" style="margin:0 0 6px">Respaldo de tus ideas: un archivo para guardarlas o pasarlas a otro teléfono.</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button type="button" class="ghost" id="bkSave" style="min-height:44px">Guardar respaldo</button>
+    <button type="button" class="ghost" id="bkLoad" style="min-height:44px">Cargar respaldo</button>
+    <button type="button" class="ghost" id="bkPaste" style="min-height:44px">Pegar respaldo</button>
+  </div>
+  <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
+  <p class="small" id="bkMsg" role="status"></p>
+</div>
+</aside>
+</div>
+
+<script>
+{
+const TUN = {
+  // strings from lowest to highest; keys of the first four never change (saved ideas use them)
+  g: [
+    {k:'std', n:'Estándar (E)', s:['E','A','D','G','B','e']},
+    {k:'eb', n:'Eb Standard (medio tono abajo)', s:['Eb','Ab','Db','Gb','Bb','eb']},
+    {k:'dstd', n:'D Standard', s:['D','G','C','F','A','d']},
+    {k:'csstd', n:'C# Standard', s:['C#','F#','B','E','G#','c#']},
+    {k:'cstd', n:'C Standard', s:['C','F','Bb','Eb','G','c']},
+    {k:'bstd', n:'B Standard', s:['B','E','A','D','F#','b']},
+    {k:'dropd', n:'Drop D', s:['D','A','D','G','B','e']},
+    {k:'dropcs', n:'Drop C#', s:['C#','G#','C#','F#','A#','d#']},
+    {k:'dropc', n:'Drop C', s:['C','G','C','F','A','d']},
+    {k:'dropb', n:'Drop B', s:['B','F#','B','E','G#','c#']},
+    {k:'dropa', n:'Drop A', s:['A','E','A','D','F#','b']},
+    {k:'openg', n:'Open G', s:['D','G','D','G','B','d']},
+    {k:'opend', n:'Open D', s:['D','A','D','F#','A','d']},
+    {k:'opene', n:'Open E', s:['E','B','E','G#','B','e']},
+    {k:'dadgad', n:'DADGAD', s:['D','A','D','G','A','d']}
+  ],
+  b: [
+    {k:'std', n:'Estándar (E)', s:['E','A','D','G']},
+    {k:'eb', n:'Eb Standard (medio tono abajo)', s:['Eb','Ab','Db','Gb']},
+    {k:'dstd', n:'D Standard', s:['D','G','C','F']},
+    {k:'csstd', n:'C# Standard', s:['C#','F#','B','E']},
+    {k:'cstd', n:'C Standard', s:['C','F','Bb','Eb']},
+    {k:'bstd', n:'B Standard', s:['B','E','A','D']},
+    {k:'dropd', n:'Drop D', s:['D','A','D','G']},
+    {k:'dropcs', n:'Drop C#', s:['C#','G#','C#','F#']},
+    {k:'dropc', n:'Drop C', s:['C','G','C','F']},
+    {k:'dropb', n:'Drop B', s:['B','F#','B','E']},
+    {k:'dropa', n:'Drop A', s:['A','E','A','D']}
+  ]
+};
+const MARKS = /[hp\/\\b~]$/;
+const VALID = /^(x|[0-9]{1,2})[hp\/\\b~]?$/;
+const EX_KEY = 'tabs.exampleHidden', INST_KEY = 'tabs.lastInst', LOCAL_KEY = 'tabs.ideas.v1';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+};
+const fmtDay = t => new Date(t).toLocaleDateString('es-CL',{day:'numeric',month:'short',year:'numeric'});
+const fmtShort = t => new Date(t).toLocaleDateString('es-CL',{day:'numeric',month:'short'});
+
+const EXAMPLE = () => ({
+  name: 'Idea de la foto (ejemplo)', inst:'g', tun:'std',
+  cols: [
+    {b:2},{n:{0:'0'}},{n:{0:'0'}},{n:{2:'2'}},{n:{2:'0'}},{n:{0:'0'}},{n:{0:'0'}},{n:{2:'2'}},{n:{2:'0'}},
+    {n:{0:'0'}},{n:{0:'0'}},{n:{2:'2'}},{n:{2:'0'}},{n:{1:'2'}},{n:{1:'3'}},{n:{1:'2'}},{n:{1:'0'}},{b:3}
+  ]
+});
+
+let ideas = [];          // saved ideas
+const picked = new Set(); // ideas chosen for export
+let drumCount = 0;
+let cur = null;          // idea in the editor
+let cursor = 0, str = 0, chord = false, last = null, undo = [];
+let loaded = false, store = null, confirmDel = null, saveTimer = null, hintTimer = null;
+
+function newId(){ return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function blank(inst){
+  const now = Date.now();
+  return {id:newId(), name:'Idea del ' + fmtShort(now), inst: inst || (ls.get(INST_KEY) === 'b' ? 'b' : 'g'), tun:'std', cols:[], created:now, updated:now, saved:false, touched:false};
+}
+function tuning(i){ i = i || cur; return (TUN[i.inst] || TUN.g).find(t => t.k === i.tun) || TUN[i.inst][0]; }
+function labels(i){ return tuning(i).s; }
+
+function cleanCols(a){
+  if (!Array.isArray(a)) return [];
+  const out = [];
+  for (const c of a.slice(0, 2000)) {
+    if (!c || typeof c !== 'object') continue;
+    if (c.b) { out.push({b: [2,3].includes(c.b) ? c.b : 1}); continue; }
+    const n = {};
+    for (const [k,v] of Object.entries(c.n || {})) {
+      const s = Number(k);
+      if (Number.isInteger(s) && s >= 0 && s < 6 && typeof v === 'string' && VALID.test(v)) n[s] = v;
+    }
+    out.push({n});
+  }
+  // a plain bar line right after a repeat end, right before a repeat start, or doubled adds nothing
+  return out.filter((c, k) => !(c.b === 1 && ((out[k-1] && out[k-1].b) || (out[k+1] && out[k+1].b === 2))));
+}
+function toDoc(i){ return {id:i.id, name:String(i.name).slice(0,80), inst:i.inst, tun:i.tun, tab:JSON.stringify(i.cols), created:i.created, updated:i.updated}; }
+function fromDoc(d){
+  let cols = [];
+  try { cols = cleanCols(JSON.parse(d.tab || '[]')); } catch(e){}
+  return {id:String(d.id), name:String(d.name || 'Sin nombre').slice(0,80), inst: d.inst === 'b' ? 'b' : d.inst === 'd' ? 'd' : 'g',
+    tun: typeof d.tun === 'string' ? d.tun : 'std', cols, created:Number(d.created)||Date.now(), updated:Number(d.updated)||Date.now(), saved:true, touched:true};
+}
+
+/* ---------- saving ---------- */
+const pend = new Map(); let busy = false;
+function setStatus(t){ $('status').textContent = t; if (/^No se pudo/.test(t)) hint(t); }   // the status line is hidden: problems show as a hint
+function hint(t){ $('hint').textContent = t; clearTimeout(hintTimer); hintTimer = setTimeout(() => $('hint').textContent = '', 3500); }
+function worthSaving(i){ return i.saved || i.cols.length > 0 || i.named; }
+function scheduleSave(){
+  if (!worthSaving(cur)) return;
+  setStatus('Guardando…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+}
+function saveNow(){
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!cur || !worthSaving(cur)) return;
+  cur.saved = true; cur.touched = true;
+  const d = toDoc(cur);
+  const k = ideas.findIndex(x => x.id === cur.id);
+  const copy = fromDoc(d);
+  if (k >= 0) ideas[k] = copy; else ideas.push(copy);
+  renderList();
+  pend.set(d.id, d); flush();   // waits for the store if it isn't ready yet
+}
+async function flush(){
+  if (busy || !store) return;
+  busy = true;
+  while (pend.size) {
+    const [id, d] = pend.entries().next().value;
+    pend.delete(id);
+    try { await store.put(id, d); setStatus(store.local ? 'Guardado en este navegador' : 'Guardado'); }
+    catch(e){ setStatus('No se pudo guardar. Revisa la conexión.'); }
+  }
+  busy = false;
+}
+
+/* ---------- editing ---------- */
+function snap(){ undo.push(JSON.stringify({cols:cur.cols, cursor, str})); if (undo.length > 200) undo.shift(); }
+function changed(){ cur.updated = Date.now(); cur.touched = true; render(); scheduleSave(); }
+
+function putFret(v){
+  snap();
+  let c = cur.cols[cursor];
+  if (!c) { cur.cols.push({n:{}}); c = cur.cols[cursor]; }
+  else if (c.b) { cur.cols.splice(cursor, 0, {n:{}}); c = cur.cols[cursor]; }
+  c.n[str] = String(v);
+  last = {col:cursor, str};
+  if (!chord) cursor++;
+  changed();
+}
+function noteAt(ci, s){ const c = cur.cols[ci]; return c && !c.b && c.n[s] != null ? c.n[s] : null; }
+function mark(m){
+  let t = null;
+  if (last && noteAt(last.col, last.str) != null) t = last;
+  else if (noteAt(cursor - 1, str) != null) t = {col:cursor - 1, str};
+  else if (noteAt(cursor, str) != null) t = {col:cursor, str};
+  if (!t) { hint('Primero pon la nota a la que va la marca.'); return; }
+  snap();
+  const v = cur.cols[t.col].n[t.str];
+  const base = v.replace(MARKS, '');
+  cur.cols[t.col].n[t.str] = v.endsWith(m) ? base : base + m;
+  changed();
+}
+function back(){
+  const c = cur.cols[cursor];
+  if (chord) {   // in chord mode the whole column goes: the chord under the cursor, or the one before it
+    if (c) { snap(); cur.cols.splice(cursor, 1); }
+    else if (cursor > 0) { snap(); cursor--; cur.cols.splice(cursor, 1); }
+    else return;
+  }
+  else if (c && c.b) { snap(); cur.cols.splice(cursor, 1); }
+  else if (c && !c.b && c.n[str] != null) {
+    snap(); delete c.n[str];
+    if (!Object.keys(c.n).length) cur.cols.splice(cursor, 1);
+  } else if (cursor > 0) {
+    snap(); cursor--;
+    const p = cur.cols[cursor];
+    if (!p.b && p.n[str] != null) { delete p.n[str]; if (!Object.keys(p.n).length) cur.cols.splice(cursor, 1); }
+    else cur.cols.splice(cursor, 1);
+  } else return;
+  last = null; changed();
+}
+function right(){
+  if (cursor < cur.cols.length) { cursor++; render(); return; }
+  snap(); cur.cols.push({n:{}}); cursor = cur.cols.length; last = null; changed();
+}
+function left(){ if (cursor > 0) { cursor--; render(); } }
+function insert(){ snap(); cur.cols.splice(cursor, 0, {n:{}}); last = null; changed(); }
+function bar(kind){
+  kind = kind || 1; snap();
+  const here = cur.cols[cursor], prev = cur.cols[cursor - 1];
+  if (kind > 1 && here && here.b === 1) { here.b = kind; cursor++; }       // a repeat takes the place of a plain bar line
+  else if (kind > 1 && prev && prev.b === 1) prev.b = kind;
+  else if (kind === 1 && ((here && here.b) || (prev && prev.b))) { undo.pop(); hint('Ya hay una barra ahí.'); return; }
+  else { cur.cols.splice(cursor, 0, {b:kind}); cursor++; }
+  last = null; changed();
+}
+function doUndo(){
+  if (!undo.length) { hint('No hay nada que deshacer.'); return; }
+  const s = JSON.parse(undo.pop());
+  cur.cols = s.cols; cursor = s.cursor; str = s.str; last = null;
+  changed();
+}
+
+function openIdea(i){
+  if (saveTimer) saveNow();
+  cur = JSON.parse(JSON.stringify(i));
+  cursor = cur.cols.length; str = 0; last = null; undo = []; confirmDel = null;
+  $('name').value = cur.name;
+  render();
+}
+function openExample(){
+  const e = EXAMPLE(), b = blank('g');
+  openIdea(Object.assign(b, e, {saved:false, touched:false, named:true}));
+  cursor = 0; render();
+}
+
+/* ---------- ascii ---------- */
+function ascii(i){
+  const lab = labels(i), n = lab.length, lw = Math.max(...lab.map(l => l.length));
+  const segs = i.cols.map((c, k) => {
+    if (c.b) return Array(n).fill((c.b === 2 ? '|:' : c.b === 3 ? ':|' : '|') + '-');
+    const w = Math.max(1, ...Object.values(c.n).map(v => v.length));
+    return Array.from({length:n}, (_, s) => (c.n[s] || '').padEnd(w, '-') + '-');
+  });
+  const chunks = []; let ch = [], len = 0;
+  for (const sg of segs) {
+    if (len + sg[0].length > 64 && ch.length) { chunks.push(ch); ch = []; len = 0; }
+    ch.push(sg); len += sg[0].length;
+  }
+  if (ch.length || !chunks.length) chunks.push(ch);
+  const blocks = chunks.map(cs => {
+    const endsBar = cs.length && /^[|:]/.test(cs[cs.length - 1][0]);
+    const startsRep = cs.length && cs[0][0].startsWith('|:');
+    const lines = [];
+    for (let s = n - 1; s >= 0; s--) {
+      let body = cs.map(sg => sg[s]).join('');
+      if (!cs.length) body = '--------';
+      if (endsBar) body = body.replace(/-$/, '');
+      lines.push(lab[s].padEnd(lw) + (startsRep ? '' : '|-') + body + (endsBar ? '' : '|'));
+    }
+    return lines.join('\n');
+  });
+  const head = [i.name + ' · ' + fmtDay(i.created)];
+  const t = tuning(i);
+  head.push((i.inst === 'b' ? 'Bajo' : 'Guitarra') + (t.k !== 'std' ? ', ' + t.n : ''));
+  return head.join('\n') + '\n\n' + blocks.join('\n\n');
+}
+
+/* ---------- chords ---------- */
+const NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const CTYPES = [
+  {k:'5', n:'5 (power)', suf:'5'},
+  {k:'M', n:'Mayor', suf:'', iv:[0,4,7], req:[0,4,7]},
+  {k:'m', n:'menor', suf:'m', iv:[0,3,7], req:[0,3,7]},
+  {k:'7', n:'7', suf:'7', iv:[0,4,7,10], req:[0,4,10]},
+  {k:'m7', n:'m7', suf:'m7', iv:[0,3,7,10], req:[0,3,10]},
+  {k:'maj7', n:'maj7', suf:'maj7', iv:[0,4,7,11], req:[0,4,11]},
+  {k:'sus2', n:'sus2', suf:'sus2', iv:[0,2,7], req:[0,2,7]},
+  {k:'sus4', n:'sus4', suf:'sus4', iv:[0,5,7], req:[0,5,7]}
+];
+let chRoot = 4, chType = '5', chStr = 0, chAlt = 0;
+function pcOf(label){
+  const m = /^([A-Ga-g])([#b]?)/.exec(label);
+  if (!m) return 0;
+  const b = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1].toUpperCase()];
+  return (b + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12;
+}
+function nearest(base, f){
+  const c = [base, base + 12, base + 24].filter(x => x <= 24);
+  return c.reduce((a, x) => Math.abs(x - f) < Math.abs(a - f) ? x : a, c[0]);
+}
+// every way to play the chord with its root on string r, best first
+function voicings(root, type, r){
+  const open = labels().map(pcOf), n = open.length;
+  const base = (root - open[r] + 12) % 12;
+  const roots = [base, base + 12].filter(f => f <= 20);
+  if (type === '5') {
+    if (r > n - 3) return [];
+    return roots.map(f => ({[r]:f, [r+1]:nearest((root + 7 - open[r+1] + 24) % 12, f), [r+2]:nearest((root - open[r+2] + 12) % 12, f)}));
+  }
+  const t = CTYPES.find(x => x.k === type);
+  const tones = new Set(t.iv.map(i => (root + i) % 12)), req = t.req.map(i => (root + i) % 12);
+  const out = [];
+  for (const f0 of roots) {
+    const lo = Math.max(1, f0 - 3), hi = Math.min(24, f0 + 3);
+    const opts = [];
+    for (let s = r + 1; s < n; s++) {
+      const o = [];
+      if (tones.has(open[s])) o.push(0);
+      for (let f = lo; f <= hi; f++) if (tones.has((open[s] + f) % 12)) o.push(f);
+      opts.push(o);
+    }
+    const pick = [f0];
+    const walk = k => {
+      if (k === opts.length) { judge(pick.slice(), f0); return; }
+      for (const f of opts[k]) { pick.push(f); walk(k + 1); pick.pop(); }
+      judge(pick.slice(), f0);   // the strings from here up stay silent
+    };
+    const judge = (fr, f0) => {
+      if (fr.length < 3) return;
+      const have = new Set(fr.map((f, k) => (open[r + k] + f) % 12));
+      if (!req.every(x => have.has(x))) return;
+      const fretted = fr.filter(f => f > 0);
+      const opens = fr.length - fretted.length;
+      if (fretted.length) {
+        const mn = Math.min(...fretted), mx = Math.max(...fretted);
+        if (mx - mn > 3) return;
+        const atMin = fr.map((f, k) => f === mn ? k : -1).filter(k => k >= 0);
+        const barre = atMin.length > 1 && !fr.slice(atMin[0], atMin[atMin.length - 1] + 1).includes(0);
+        if ((barre ? fretted.length - atMin.length + 1 : fretted.length) > 4) return;
+        if (opens && (mn >= 5 || f0 >= 5)) return;   // no open strings in a shape played up the neck
+        const compact = fretted.reduce((a, f) => a + f - mn, 0);
+        out.push({fr, score: 10 * fr.length - compact - (f0 >= 12 ? 3 : 0) + (mn === f0 && !opens ? 2 : 0)});   // barre on the root fret reads as the usual shape
+      } else out.push({fr, score: 10 * fr.length});
+    };
+    walk(0);
+  }
+  const seen = new Set();
+  return out.sort((a, b) => b.score - a.score)
+    .filter(v => { const k = v.fr.join(','); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, 10)
+    .map(v => Object.fromEntries(v.fr.map((f, k) => [r + k, f])));
+}
+function chordName(){ return NOTES[chRoot] + CTYPES.find(x => x.k === chType).suf; }
+// the shapes with the root on the chosen string, from the lowest fret up
+// the selected string's shapes first, then every other position on the neck
+function forms(){
+  const maxR = labels().length - 3, out = [];
+  if (chStr <= maxR) out.push(...voicings(chRoot, chType, chStr));
+  const rest = [];
+  for (let r = 0; r <= maxR; r++) if (r !== chStr) rest.push(...voicings(chRoot, chType, r));
+  const rootFret = v => v[Math.min(...Object.keys(v).map(Number))];
+  if (chType === '5') rest.sort((a, b) => rootFret(a) - rootFret(b));
+  return out.concat(rest);
+}
+let chSeen = -1;
+function chordNow(){ const v = forms(); return v.length ? v[chAlt % v.length] : null; }
+function renderChords(){
+  const box = $('chords');
+  box.hidden = !chord;
+  // in chord mode the single-note controls step aside so the tab stays in view
+  for (const id of ['pad','strs','marks']) $(id).hidden = chord;
+  if (!chord) return;
+  const lab = labels(), n = lab.length, maxR = n - 3;
+  chStr = str;                                   // the root goes on the string selected in the tab
+  if (chSeen !== str) { chSeen = str; chAlt = 0; }
+  $('chRoots').innerHTML = NOTES.map((x, i) => `<button class="k${i === chRoot ? ' on' : ''}" data-r="${i}">${x}</button>`).join('');
+  $('chTypes').innerHTML = CTYPES.map(t => `<button class="k${t.k === chType ? ' on' : ''}" data-t="${t.k}">${esc(t.n)}</button>`).join('');
+  const all = forms(), v = all.length ? all[chAlt % all.length] : null;
+  const vr = v ? Math.min(...Object.keys(v).map(Number)) : -1;
+  $('chStrs').innerHTML = lab.slice(0, maxR + 1).map((l, s) => `<button class="k${s === chStr ? ' on' : ''}" data-cs="${s}">${esc(l)}</button>`).join('');
+  $('chPrev').innerHTML = v
+    ? `<b>${esc(chordName())}</b><span class="small">tónica en ${esc(lab[vr])}${chStr > maxR ? ' (en ' + esc(lab[chStr]) + ' no cabe)' : ''}: </span>` + Object.entries(v).map(([s, f]) => `${esc(lab[s])} ${f}`).join(' · ') + (all.length > 1 ? `<span class="small"> (forma ${chAlt % all.length + 1} de ${all.length})</span>` : '')
+    : `<b>${esc(chordName())}</b><span class="small">No encontré una forma con la tónica en esa cuerda. Prueba otra.</span>`;
+  $('chAlt').disabled = all.length < 2;
+  $('chPut').disabled = !v;
+}
+function putChord(){
+  const v = chordNow(); if (!v) return;
+  snap();
+  let c = cur.cols[cursor];
+  if (!c) { cur.cols.push({n:{}}); c = cur.cols[cursor]; }
+  else if (c.b || Object.keys(c.n).length) { cur.cols.splice(cursor, 0, {n:{}}); c = cur.cols[cursor]; }
+  for (const [s, f] of Object.entries(v)) c.n[s] = String(f);
+  last = null; cursor++;
+  changed();
+}
+
+/* ---------- render ---------- */
+function render(){
+  if (!cur) return;
+  const lab = labels(), n = lab.length;
+  if (str > n - 1) str = n - 1;
+  if (cursor > cur.cols.length) cursor = cur.cols.length;
+  $('inst').value = cur.inst;
+  $('tun').innerHTML = TUN[cur.inst].map(t => `<option value="${t.k}">${esc(t.n)}</option>`).join('');
+  $('tun').value = tuning().k;
+  if (document.activeElement !== $('name')) $('name').value = cur.name;
+  const notes = cur.cols.filter(c => !c.b && Object.keys(c.n).length).length;
+  $('meta').textContent = (cur.saved ? 'Creada el ' + fmtDay(cur.created) : 'Idea nueva, se guarda al escribir') + ' · ' + notes + (notes === 1 ? ' columna' : ' columnas');
+
+  // staff, split into systems that fit the width
+  const paper = $('paper');
+  const avail = Math.max(120, paper.clientWidth - 36);
+  const items = cur.cols.map((c, i) => ({c, i})).concat([{c:null, i:cur.cols.length}]);
+  const sys = []; let line = [], used = 0;
+  for (const it of items) {
+    const w = it.c && it.c.b ? (it.c.b === 1 ? 16 : 24) : Math.max(30, 14 + 11 * Math.max(1, ...(it.c ? Object.values(it.c.n).map(v => v.length) : [1])));
+    if (used + w > avail && line.length) { sys.push(line); line = []; used = 0; }
+    line.push(Object.assign(it, {w})); used += w;
+  }
+  sys.push(line);
+  paper.innerHTML = sys.map(ln => {
+    const hasCur = ln.some(it => it.i === cursor);
+    const labs = Array.from({length:n}, (_, k) => n - 1 - k).map(s => `<b class="${hasCur && s === str ? 'on' : ''}">${esc(lab[s])}</b>`).join('');
+    const cols = ln.map(it => {
+      const isCur = it.i === cursor;
+      const rep = it.c && it.c.b > 1, dots = [Math.floor(n / 2) - 1, Math.floor(n / 2)];
+      const cells = Array.from({length:n}, (_, k) => n - 1 - k).map((s, k) => {
+        const v = it.c && !it.c.b ? it.c.n[s] : null;
+        const inner = v != null ? '<span>' + esc(v) + '</span>' : rep && dots.includes(k) ? '<i>●</i>' : '';
+        return `<div class="cell${isCur && s === str && !(it.c && it.c.b) ? ' sel' : ''}" data-s="${s}">${inner}</div>`;
+      }).join('');
+      return `<div class="col${it.c && it.c.b ? ' bar' : ''}${it.c && it.c.b === 2 ? ' rs' : ''}${it.c && it.c.b === 3 ? ' re' : ''}${isCur ? ' cur' : ''}" data-i="${it.i}" style="width:${it.w}px">${cells}</div>`;
+    }).join('');
+    return `<div class="sys"><div class="lab">${labs}</div><div class="cols">${cols}</div></div>`;
+  }).join('');
+  const ce = paper.querySelector('.col.cur');
+  if (ce) {
+    const top = ce.offsetTop, bot = top + ce.offsetHeight;
+    if (top < paper.scrollTop) paper.scrollTop = top - 8;
+    else if (bot > paper.scrollTop + paper.clientHeight) paper.scrollTop = bot - paper.clientHeight + 8;
+  }
+
+  $('strs').innerHTML = Array.from({length:n}, (_, k) => n - 1 - k)
+    .map(s => `<button class="k${s === str ? ' on' : ''}" data-s="${s}" aria-pressed="${s === str}">${esc(lab[s])}</button>`).join('');
+  $('chord').classList.toggle('on', chord);
+  $('chord').setAttribute('aria-pressed', String(chord));
+  $('ascii').textContent = ascii(cur);
+  renderChords();
+  renderList();
+}
+
+function renderList(){
+  const L = $('list');
+  const sorted = ideas.slice().sort((a, b) => b.updated - a.updated);
+  let html = sorted.map(i => {
+    const sure = confirmDel === i.id;
+    return `<div class="it"><label class="pick" title="Elegir para exportar"><input type="checkbox" data-pick="${esc(i.id)}"${picked.has(i.id) ? ' checked' : ''} aria-label="Exportar ${esc(i.name)}"></label><button class="open${cur && cur.id === i.id ? ' now' : ''}" data-open="${esc(i.id)}"><b>${esc(i.name)}</b><span class="small">${i.inst === 'b' ? 'Bajo' : 'Guitarra'} · ${esc(fmtDay(i.created))}</span></button><button class="del${sure ? ' sure' : ''}" data-del="${esc(i.id)}">${sure ? '¿Borrar?' : 'Borrar'}</button></div>`;
+  }).join('');
+  if (!sorted.length) html = `<p class="empty">${loaded ? 'Todavía no guardas ideas. Se guardan solas apenas anotas algo.' : 'Cargando…'}</p>`;
+  if (ls.get(EX_KEY) !== '1') {
+    html += `<div class="it" style="margin-top:10px"><button class="open" data-ex="1"><b>Ejemplo: la idea de tu foto</b><span class="small">Guitarra · se guarda si la editas</span></button><button class="del" data-hide="1">Ocultar</button></div>`;
+  }
+  L.innerHTML = html;
+  for (const id of [...picked]) if (!ideas.some(i => i.id === id)) picked.delete(id);
+  const k = picked.size;
+  $('export').textContent = k ? `Exportar ${k === 1 ? 'la idea elegida' : 'las ' + k + ' ideas elegidas'} (Word)` : 'Exportar todas las ideas (Word)';
+  $('pickNote').textContent = k ? '' : 'Marca las casillas para exportar solo algunas.';
+  $('unpick').hidden = !k;
+}
+
+/* ---------- events ---------- */
+$('pad').innerHTML = Array.from({length:25}, (_, f) => `<button class="k" data-f="${f}">${f}</button>`).join('');
+$('pad').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) putFret(b.dataset.f); });
+$('marks').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x) putFret('x'); else mark(b.dataset.m);
+});
+$('strs').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { str = Number(b.dataset.s); render(); } });
+$('paper').addEventListener('click', e => {
+  const col = e.target.closest('.col'); if (!col) return;
+  cursor = Number(col.dataset.i);
+  const cell = e.target.closest('.cell');
+  if (cell && !col.classList.contains('bar')) str = Number(cell.dataset.s);
+  last = null; render();
+});
+$('left').onclick = left; $('right').onclick = right; $('ins').onclick = insert; $('bar').onclick = () => bar(1); $('rs').onclick = () => bar(2); $('re').onclick = () => bar(3);
+$('back').onclick = back; $('undo').onclick = doUndo;
+$('chord').onclick = () => { chord = !chord; render(); if (chord) hint('Modo acorde: elige un acorde abajo. Para notas sueltas, apaga Acorde.'); };
+$('chords').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.r) { chRoot = Number(b.dataset.r); chAlt = 0; }
+  else if (b.dataset.t) { chType = b.dataset.t; chAlt = 0; }
+  else if (b.dataset.cs) { str = Number(b.dataset.cs); render(); return; }
+  else if (b.id === 'chAlt') chAlt++;
+  else if (b.id === 'chPut') { putChord(); return; }
+  else return;
+  renderChords();
+});
+$('name').addEventListener('input', () => {
+  cur.name = $('name').value.slice(0, 80) || 'Sin nombre'; cur.named = true; cur.updated = Date.now();
+  scheduleSave();
+});
+$('name').addEventListener('blur', () => { if (!$('name').value.trim()) $('name').value = cur.name; });
+$('inst').addEventListener('change', e => {
+  const to = e.target.value;
+  if (to === 'b' && cur.cols.some(c => !c.b && (c.n[4] != null || c.n[5] != null))) {
+    e.target.value = cur.inst;
+    hint('Esta idea tiene notas en las cuerdas B o e. Para bajo, crea una idea nueva.');
+    return;
+  }
+  snap(); cur.inst = to; ls.set(INST_KEY, to);
+  if (!TUN[to].some(t => t.k === cur.tun)) cur.tun = 'std';
+  if (cur.cols.length) changed(); else render();
+});
+$('tun').addEventListener('change', e => { snap(); cur.tun = e.target.value; if (cur.cols.length) changed(); else render(); });
+$('new').onclick = () => { openIdea(blank(cur && cur.inst)); hint('Idea nueva lista.'); };
+$('list').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.open) { const i = ideas.find(x => x.id === b.dataset.open); if (i) { openIdea(i); window.scrollTo({top:0}); } return; }
+  if (b.dataset.ex) { openExample(); window.scrollTo({top:0}); return; }
+  if (b.dataset.hide) { ls.set(EX_KEY, '1'); renderList(); return; }
+  if (b.dataset.del) {
+    const id = b.dataset.del;
+    if (confirmDel !== id) { confirmDel = id; renderList(); return; }
+    confirmDel = null;
+    ideas = ideas.filter(x => x.id !== id); picked.delete(id);
+    pend.delete(id);
+    if (cur && cur.id === id) { clearTimeout(saveTimer); saveTimer = null; openIdea(blank(cur.inst)); }
+    renderList();
+    if (store) { try { await store.del(id); setStatus('Idea borrada'); } catch(err){ setStatus('No se pudo borrar. Revisa la conexión.'); } }
+  }
+});
+/* ---------- export ---------- */
+
+/* ---------- PWA: guardar archivos con el menú Compartir del teléfono ---------- */
+async function pwaShare(fname, data, msg, done){
+  try {
+    const type = fname.endsWith('.json') ? 'application/json' : fname.endsWith('.txt') ? 'text/plain' : (data && data.type) || 'application/octet-stream';
+    const file = new File([data], fname, {type});
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file]}); done(); }
+      catch(e){ msg.textContent = e && e.name === 'AbortError' ? 'Cancelaste.' : 'No se pudo compartir el archivo.'; }
+      return true;
+    }
+  } catch(e){}
+  return false;
+}
+const dlP = Promise.resolve().then(() => window.claude?.use?.('downloads')).catch(() => null);
+function exportList(){
+  let list = ideas.map(i => cur && i.id === cur.id ? cur : i);
+  if (cur && !list.some(i => i.id === cur.id) && cur.cols.length) list.push(cur);
+  if (picked.size) list = list.filter(i => picked.has(i.id));
+  return list.sort((a, b) => a.created - b.created);
+}
+function localDate(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/* a Word file (.docx) set in Courier New, so every line of the tab keeps the same width when opened or printed */
+function zipStore(files){   // files: [{name, data:Uint8Array}] -> Blob, no compression
+  const crcT = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+  const crc = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const u16 = v => [v & 255, (v >> 8) & 255], u32 = v => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name), c = crc(f.data), sz = f.data.length;
+    const head = [0x50,0x4b,3,4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(sz), ...u32(sz), ...u16(name.length), ...u16(0)];
+    parts.push(new Uint8Array(head), name, f.data);
+    central.push(new Uint8Array([0x50,0x4b,1,2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(sz), ...u32(sz), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+    off += head.length + name.length + sz;
+  }
+  const cdSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([0x50,0x4b,5,6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...central, end], {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+function docx(list){
+  const x = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const para = (t, o = {}) => `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>${o.keep ? '<w:keepNext/>' : ''}</w:pPr>` +
+    (t ? `<w:r><w:rPr><w:rFonts w:ascii="${o.font||'Courier New'}" w:hAnsi="${o.font||'Courier New'}" w:cs="${o.font||'Courier New'}"/>${o.bold ? '<w:b/>' : ''}<w:sz w:val="${o.size||22}"/></w:rPr><w:t xml:space="preserve">${x(t)}</w:t></w:r>` : '') + '</w:p>';
+  let body = para('Tablaturas · exportadas el ' + fmtDay(Date.now()) + ' · ' + list.length + (list.length === 1 ? ' idea' : ' ideas'), {font:'Arial', bold:true, size:28}) + para('');
+  for (const i of list) {
+    const lines = ascii(i).split('\n');
+    body += para('') + para(lines[0], {font:'Arial', bold:true, size:24, keep:true}) + para(lines[1], {font:'Arial', size:20, keep:true});
+    lines.slice(2).forEach((l, k, a) => { body += para(l, {keep: k < a.length - 1 && l !== '' || (l === '' && k < a.length - 1)}); });
+  }
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1080" w:right="1080" w:bottom="1080" w:left="1080" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const types = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+  const rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const e = new TextEncoder();
+  return zipStore([{name:'[Content_Types].xml', data:e.encode(types)}, {name:'_rels/.rels', data:e.encode(rels)}, {name:'word/document.xml', data:e.encode(doc)}]);
+}
+async function doExport(kind){
+  const list = exportList(), msg = $('expMsg');
+  if (!list.length) { msg.textContent = 'Todavía no hay ideas para exportar.'; return; }
+  const text = 'Tablaturas · exportadas el ' + fmtDay(Date.now()) + ' · ' + list.length + (list.length === 1 ? ' idea' : ' ideas') + '\n\n\n' + list.map(ascii).join('\n\n\n') + '\n';
+  const slug = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'idea';
+  const fname = (list.length === 1 ? 'tablatura-' + slug(list[0].name) : 'tablaturas-' + localDate()) + '.' + kind;
+  let data; try { data = kind === 'docx' ? docx(list) : text; } catch(e){ data = null; }
+  const done = () => { msg.textContent = 'Listo: ' + fname + ' con ' + list.length + (list.length === 1 ? ' idea.' : ' ideas.'); $('expPre').hidden = true; };
+  const showText = why => {
+    $('expPre').hidden = false; $('expPre').textContent = text;
+    msg.textContent = why + ' Mantén apretado el texto de abajo para copiarlo.';
+    try { navigator.clipboard.writeText(text).then(() => { msg.textContent = 'No pude guardar el archivo, así que copié todas las ideas. Pégalas en un documento con letra Courier para que la tab quede pareja.'; }, () => {}); } catch(e){}
+  };
+  if (!data) { showText('No pude armar el archivo.'); return; }
+  const dl = window.claude ? await Promise.race([dlP, new Promise(r => setTimeout(() => r(null), 2000))]) : null;
+  if (dl) {
+    try { await dl.save({filename: fname, data}); done(); }
+    catch(e){ if (e && e.code === 'declined') msg.textContent = 'Cancelaste la descarga.'; else showText('No se pudo guardar el archivo aquí.'); }
+    return;
+  }
+  if (!window.claude && await pwaShare(fname, data, msg, done)) return;
+  if (!window.claude) {   // page opened as a file on the device: a normal download works
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(typeof data === 'string' ? new Blob([data], {type:'text/plain;charset=utf-8'}) : data);
+      a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      done(); return;
+    } catch(e){}
+  }
+  showText('No se pudo guardar el archivo aquí.');
+}
+$('export').addEventListener('click', () => doExport('docx'));
+$('list').addEventListener('change', e => { const c = e.target.closest('[data-pick]'); if (!c) return; if (c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick); $('expMsg').textContent = ''; renderList(); });
+$('unpick').addEventListener('click', () => { picked.clear(); renderList(); });
+$('exportTxt').addEventListener('click', () => doExport('txt'));
+$('copy').addEventListener('click', () => {
+  const t = ascii(cur);
+  const fallback = () => { $('det').open = true; const r = document.createRange(); r.selectNodeContents($('ascii')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); hint('Mantén apretado el texto marcado para copiarlo.'); };
+  try { navigator.clipboard.writeText(t).then(() => hint('Copiado. Pégalo donde quieras.'), fallback); } catch(e){ fallback(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  if (e.key === 'ArrowLeft') { left(); e.preventDefault(); }
+  else if (e.key === 'ArrowRight') { right(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { str = Math.min(labels().length - 1, str + 1); render(); e.preventDefault(); }
+  else if (e.key === 'ArrowDown') { str = Math.max(0, str - 1); render(); e.preventDefault(); }
+  else if (e.key === 'Backspace') { back(); e.preventDefault(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { doUndo(); e.preventDefault(); }
+});
+let paperW = 0;
+const ro = new ResizeObserver(() => { const w = $('paper').clientWidth; if (w !== paperW) { paperW = w; render(); } });
+ro.observe($('paper'));
+addEventListener('claude:export', e => e.detail.setRows('#list', ideas.map(i => ({Idea:i.name, Instrumento:i.inst === 'b' ? 'Bajo' : 'Guitarra', Creada:fmtDay(i.created), Tablatura:ascii(i)}))));
+window.claude?.hot?.snapshot?.(() => ({cur, cursor, str, chord}));
+
+/* ---------- horizontal view ---------- */
+let hzOn = false, hzAuto = false;
+function layoutHz(){
+  const m = $('main');
+  const vw = window.visualViewport ? visualViewport.width : innerWidth, vh = window.visualViewport ? visualViewport.height : innerHeight;
+  if (!hzOn && vw > vh && vh < 560) { hzOn = hzAuto = true; }            // phone already turned sideways
+  else if (hzOn && hzAuto && vh >= vw) { hzOn = hzAuto = false; }         // turned back upright
+  m.classList.toggle('hz', hzOn); document.body.classList.toggle('hzOn', hzOn);
+  $('hzBtn').textContent = hzOn ? '✕' : '⤢';
+  $('hzBtn').setAttribute('aria-label', hzOn ? 'Salir de la vista horizontal' : 'Vista horizontal');
+  $('hzBtn').title = hzOn ? 'Salir' : 'Vista horizontal';
+  const only = hzOn && ls.get('tabs.only') === '1';
+  m.classList.toggle('tabonly', only);
+  $('tabOnly').hidden = !hzOn;
+  $('tabOnly').textContent = only ? 'Editar' : 'Solo tab';
+  $('tabOnly').title = only ? 'Volver a los controles' : 'Ver solo la tablatura';
+  if (!hzOn) { m.style.width = m.style.height = ''; m.style.removeProperty('--rot'); $('hzFlip').hidden = true; return; }
+  const rot = vh > vw ? (ls.get('tabs.flip') === '1' ? -90 : 90) : 0;
+  const w = rot ? vh : vw, h = rot ? vw : vh;
+  m.style.width = w + 'px'; m.style.height = h + 'px';
+  m.style.setProperty('--rot', rot + 'deg');
+  $('hzFlip').hidden = !rot;
+}
+$('hzBtn').addEventListener('click', () => {
+  hzOn = !hzOn; hzAuto = false;
+  if (hzOn) { try { const de = document.documentElement, f = de.requestFullscreen || de.webkitRequestFullscreen, pr = f && f.call(de); if (pr && pr.then) pr.then(() => { try { const l = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (l && l.catch) l.catch(() => {}); } catch(e){} }, () => {}); } catch(e){} }
+  else { try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch(e){} }
+  layoutHz(); setTimeout(layoutHz, 300);
+});
+$('tabOnly').addEventListener('click', () => { ls.set('tabs.only', ls.get('tabs.only') === '1' ? '0' : '1'); layoutHz(); });
+$('hzFlip').addEventListener('click', () => { ls.set('tabs.flip', ls.get('tabs.flip') === '1' ? '0' : '1'); layoutHz(); });
+addEventListener('resize', () => setTimeout(layoutHz, 50));
+if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(layoutHz, 50));
+document.addEventListener('fullscreenchange', () => setTimeout(layoutHz, 50));
+layoutHz();
+
+/* ---------- storage ---------- */
+function useLocal(){
+  if (store) return;
+  store = {
+    local:true,
+    all(){ try { return Object.values(JSON.parse(ls.get(LOCAL_KEY) || '{}')); } catch(e){ return []; } },
+    async put(id, d){ const m = {}; for (const x of this.all()) m[x.id] = x; m[id] = d; ls.set(LOCAL_KEY, JSON.stringify(m)); },
+    async del(id){ const m = {}; for (const x of this.all()) if (x.id !== id) m[x.id] = x; ls.set(LOCAL_KEY, JSON.stringify(m)); }
+  };
+  mergeLoaded(store.all().map(fromDoc));
+  $('where').textContent = 'Tus ideas se guardan en este teléfono, dentro de la app. Guarda un respaldo de vez en cuando.';
+  setStatus('Guardando en este navegador');
+  flush();
+}
+function mergeLoaded(list){
+  const firstLoad = !loaded;
+  loaded = true;
+  const byId = new Map(list.map(i => [i.id, i]));
+  for (const i of ideas) if (!byId.has(i.id) && (pend.has(i.id) || (cur && cur.id === i.id))) byId.set(i.id, i);
+  // drum ideas (from a short-lived drum option) stay saved but are not shown or touched here
+  drumCount = [...byId.values()].filter(i => i.inst === 'd').length;
+  ideas = [...byId.values()].filter(i => i.inst !== 'd');
+  $('drumNote').hidden = !drumCount;
+  $('drumNote').textContent = drumCount === 1 ? 'Tienes 1 idea de batería guardada aparte; no se muestra aquí.' : 'Tienes ' + drumCount + ' ideas de batería guardadas aparte; no se muestran aquí.';
+  if (firstLoad && !ideas.length && ls.get(EX_KEY) !== '1' && cur && !cur.touched && !cur.cols.length) openExample();
+  if (cur && cur.saved && !ideas.some(i => i.id === cur.id)) { cur.saved = false; } // deleted elsewhere
+  renderList();
+  if (cur && !pend.size && !saveTimer) setStatus(store && store.local ? 'Guardando en este navegador' : 'Al día');
+}
+async function connect(){
+  const timer = setTimeout(useLocal, 12000);
+  try {
+    const db = await window.claude?.use?.('db');
+    const user = await window.claude?.use?.('user');
+    const uid = user ? await user.id() : null;
+    if (!db || !uid) { clearTimeout(timer); useLocal(); return; }
+    const base = 'data/users/' + uid;
+    let first = true;
+    db.collection(base).onSnapshot(snapq => {
+      if (store && store.local) return;
+      const fromCache = snapq.metadata && snapq.metadata.fromCache;
+      if (first && fromCache && !snapq.docs.length) return; // wait for the server's answer
+      if (first) {
+        first = false; clearTimeout(timer);
+        store = {local:false, put:(id, d) => db.doc(base + '/' + id).set(d), del:id => db.doc(base + '/' + id).delete()};
+        $('where').textContent = 'Tus ideas se guardan en tu cuenta y solo tú las ves. Las abres desde el teléfono o el computador.';
+      }
+      mergeLoaded(snapq.docs.map(d => fromDoc(Object.assign({id:d.id}, d.data()))));
+      flush();
+    }, () => { clearTimeout(timer); if (!store) useLocal(); });
+  } catch(e){ clearTimeout(timer); useLocal(); }
+}
+
+function start(d){
+  if (d && d.cur && Array.isArray(d.cur.cols) && (d.cur.inst === 'g' || d.cur.inst === 'b')) {
+    cur = Object.assign(blank(), d.cur, {cols: cleanCols(d.cur.cols)});
+    cursor = Number(d.cursor) || 0; str = Number(d.str) || 0; chord = !!d.chord;
+    $('name').value = cur.name;
+    render();
+  } else openIdea(blank());
+  connect();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+/* ---------- PWA: respaldo de ideas ---------- */
+(function(){
+  const APP = 'tablaturas', bm = document.getElementById('bkMsg');
+  const say = t => { bm.textContent = t; };
+  const valid = d => d && typeof d.id === 'string' && typeof d.tab === 'string' && (d.inst === 'g' || d.inst === 'b' || d.inst === 'd');
+  async function save(){
+    try { await flush(); } catch(e){}
+    const items = store && store.all ? store.all() : [];
+    if (!items.length) { say('Todavía no hay ideas para respaldar.'); return; }
+    const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const fname = 'respaldo-' + APP + '-' + day + '.json';
+    const text = JSON.stringify({app:APP, version:1, exported:d.toISOString(), items}, null, 1);
+    const done = () => say('Respaldo listo: ' + items.length + ' ideas.');
+    if (await pwaShare(fname, text, bm, done)) return;
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], {type:'application/json'}));
+      a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000); done(); return;
+    } catch(e){}
+    try { await navigator.clipboard.writeText(text); say('Copié el respaldo. Pégalo en una nota para guardarlo.'); } catch(e){ say('No pude guardar el respaldo aquí.'); }
+  }
+  async function load(text){
+    let o; try { o = JSON.parse(text); } catch(e){ say('Ese archivo no es un respaldo.'); return; }
+    const list = Array.isArray(o) ? o : (o && Array.isArray(o.items) ? o.items : null);
+    if (!list || (o.app && o.app !== APP)) { say(o && o.app ? 'Ese respaldo es de la otra app.' : 'Ese archivo no es un respaldo.'); return; }
+    if (!store || !store.all) { say('Espera un segundo a que cargue la app y vuelve a intentar.'); return; }
+    const have = new Map(store.all().map(x => [x.id, x]));
+    let added = 0, updated = 0, kept = 0;
+    for (const d of list) {
+      if (!valid(d)) continue;
+      const h = have.get(d.id);
+      if (!h) { await store.put(d.id, d); added++; }
+      else if ((Number(d.updated) || 0) > (Number(h.updated) || 0)) { await store.put(d.id, d); updated++; }
+      else kept++;
+    }
+    mergeLoaded(store.all().map(fromDoc));
+    say('Listo: ' + added + ' nuevas, ' + updated + ' actualizadas' + (kept ? ', ' + kept + ' ya estaban.' : '.'));
+  }
+  document.getElementById('bkSave').addEventListener('click', save);
+  document.getElementById('bkLoad').addEventListener('click', () => document.getElementById('bkFile').click());
+  document.getElementById('bkFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (f) { try { await load(await f.text()); } catch(err){ say('No pude leer ese archivo.'); } }
+  });
+  document.getElementById('bkPaste').addEventListener('click', async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) await load(t); else say('No hay nada copiado.'); }
+    catch(e){ say('No pude leer lo copiado. Usa "Cargar respaldo" con el archivo.'); }
+  });
+})();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
