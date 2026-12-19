@@ -1,5 +1,5 @@
 // Service worker: guarda la app en el teléfono para que abra sin conexión.
-const CACHE = 'mezclador-v1';
+const CACHE = 'mezclador-v2';
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

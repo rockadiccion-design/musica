@@ -126,8 +126,9 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 <section id="lib">
   <h1>Mezclador</h1>
   <p class="mut">Las pistas que separas en el computador, listas para practicar.</p>
-  <button id="importB" class="pri big">＋ Importar canción</button>
-  <p class="mut small">Elige todas las pistas de una canción (WAV o MP3) desde Archivos, iCloud Drive o Dropbox. También puedes elegir un .zip con la carpeta de la canción, o con varias carpetas.</p>
+  <button id="importDir" class="pri big">＋ Importar carpeta</button>
+  <button id="importB" class="big">Elegir archivos o .zip</button>
+  <p class="mut small">Elige en Archivos, iCloud Drive o Dropbox la carpeta de una canción con sus pistas (WAV o MP3). Si eliges una carpeta con varias canciones adentro, cada subcarpeta queda como una canción. También puedes elegir las pistas sueltas o un .zip.</p>
   <div id="list"></div>
   <p id="empty" class="mut" hidden>Todavía no hay canciones. Importa la primera.</p>
   <div class="store">
@@ -172,6 +173,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 </div>
 
 <input type="file" id="pick" multiple accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff,.zip,application/zip" hidden>
+<input type="file" id="pickDir" webkitdirectory multiple hidden>
 
 <script>
 'use strict';
@@ -333,7 +335,7 @@ function commonPrefix(names) {
   return m ? m[1] : '';
 }
 async function gather(files) {
-  const groups = [], loose = [], bad = [];
+  const groups = [], loose = [], bad = [], dirs = new Map();
   for (const f of files) {
     if (/\.zip$/i.test(f.name)) {
       let entries;
@@ -351,9 +353,16 @@ async function gather(files) {
         items: list.map(e => ({file: baseName(e.name), size: e.usize, get: e.blob}))
       });
     } else if (AUDIO_EXT.test(f.name) || (f.type || '').startsWith('audio/')) {
-      loose.push(f);
-    } else bad.push(f.name);
+      const rel = (f.webkitRelativePath || '').replace(/\\/g, '/');
+      if (rel.includes('/')) {                    // viene de una carpeta: una canción por carpeta
+        if (/(^|\/)(__MACOSX|\.)/.test(rel)) continue;
+        const dir = rel.slice(0, rel.lastIndexOf('/'));
+        if (!dirs.has(dir)) dirs.set(dir, []);
+        dirs.get(dir).push(f);
+      } else loose.push(f);
+    } else if (!/^\./.test(f.name)) bad.push(f.name);
   }
+  for (const [dir, list] of dirs) groups.push({name: dir.split('/').pop(), items: list.map(f => ({file: f.name, size: f.size, get: async () => f}))});
   if (loose.length) {
     const pre = commonPrefix(loose.map(f => stemOf(f.name)));
     const guess = pre.replace(/[\s_\-.]+$/, '').trim();
@@ -372,7 +381,10 @@ async function gather(files) {
 }
 let pending = null;
 $('importB').addEventListener('click', () => $('pick').click());
-$('pick').addEventListener('change', async e => {
+$('importDir').addEventListener('click', () => $('pickDir').click());
+$('pickDir').addEventListener('change', e => onPicked(e));
+$('pick').addEventListener('change', e => onPicked(e));
+async function onPicked(e) {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
   if (!files.length) return;
@@ -384,10 +396,10 @@ $('pick').addEventListener('change', async e => {
   $('groups').innerHTML = groups.map((g, gi) =>
     `<div class="grp"><label class="n" for="gn${gi}">Nombre de la canción</label><input type="text" id="gn${gi}" value="${esc(g.name)}"><ul>` +
     g.items.map((it, ii) => `<li><label><input type="checkbox" data-g="${gi}" data-i="${ii}"${it.on ? ' checked' : ''}><span class="fn">${esc(labelOf(it.track))} <span class="mut">· ${esc(it.file)}</span></span><span class="sz">${fmtMB(it.size)}</span></label></li>`).join('') +
-    '</ul></div>').join('') || '<p class="mut">No encontré pistas de audio en lo que elegiste.</p>';
+    '</ul></div>').join('') || '<p class="mut">No encontré pistas de audio en lo que elegiste. Si elegiste una carpeta, revisa que tenga archivos WAV o MP3.</p>';
   $('impMsg').textContent = bad.length ? 'No pude usar: ' + bad.join(', ') + '.' : (groups.length > 1 ? groups.length + ' canciones encontradas.' : '');
   $('impSave').disabled = !groups.length;
-});
+}
 $('groups').addEventListener('change', e => {
   const c = e.target; if (c.type !== 'checkbox' || !pending) return;
   pending[+c.dataset.g].items[+c.dataset.i].on = c.checked;
