@@ -134,6 +134,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
   <div class="store">
     <p id="storeInfo" class="mut small"></p>
     <button id="persistB" hidden>Proteger del borrado automático</button>
+    <p class="mut small">Versión 3</p>
   </div>
 </section>
 
@@ -387,7 +388,10 @@ $('pick').addEventListener('change', e => onPicked(e));
 async function onPicked(e) {
   const files = Array.from(e.target.files || []);
   e.target.value = '';
-  if (!files.length) return;
+  if (!files.length) {
+    if (e.target.id === 'pickDir') { $('groups').innerHTML = '<p class="mut">El iPhone no entregó archivos de esa carpeta. Revisa que tenga pistas WAV o MP3 descargadas, o usa "Elegir archivos o .zip".</p>'; $('impMsg').textContent = ''; $('impSave').disabled = true; $('sheet').hidden = false; }
+    return;
+  }
   $('groups').innerHTML = '<p class="mut">Revisando archivos…</p>';
   $('impMsg').textContent = '';
   $('sheet').hidden = false;
@@ -957,7 +961,16 @@ window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(la
 window.addEventListener('orientationchange', () => setTimeout(layoutMix, 250));
 
 renderLib();
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Cuando llega una versión nueva, recarga una vez si estás en la biblioteca (no corta lo que estás haciendo)
+  let hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl) { hadCtl = true; return; }
+    if (reloaded || !$('mix').hidden || !$('sheet').hidden || saving) return;
+    reloaded = true; location.reload();
+  });
+}
 </script>
 </body>
 </html>
