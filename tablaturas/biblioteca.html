@@ -80,7 +80,7 @@ dialog::backdrop{background:#0007}
   </header>
   <div id="libEmpty" class="empty" hidden>
     <p style="margin-top:0"><b>Todavía no hay canciones aquí.</b></p>
-    <p>Carga el archivo de biblioteca (.json) que te pasé. Queda guardado solo en este teléfono, como tus ideas.</p>
+    <p>Carga el archivo de biblioteca (.json) que te pasé. Queda guardado solo en este teléfono, como tus ideas. Si cargas aquí el archivo de ideas, esas canciones quedan en Mis ideas.</p>
   </div>
   <input id="search" type="search" placeholder="Buscar canción o banda" aria-label="Buscar canción o banda" autocomplete="off">
   <div id="lists"></div>
@@ -203,6 +203,7 @@ $('impFile').onchange = async e => {
   const m = $('libMsg'); m.textContent = 'Cargando ' + f.name + '…';
   try {
     const d = JSON.parse(await f.text());
+    if (d && d.app === 'tablaturas' && Array.isArray(d.items)) { importIdeas(d.items, m); return; }
     if (!d || d.kind !== 'tablaturas-biblioteca' || !Array.isArray(d.songs)) throw new Error('formato');
     const ok = d.songs.filter(s => s && typeof s.id === 'string' && (Array.isArray(s.systems) || Array.isArray(s.pages)));
     const dbh = await db();
@@ -217,6 +218,22 @@ $('impFile').onchange = async e => {
       'Ese archivo no es una biblioteca de tablaturas.';
   }
 };
+// un archivo de ideas (respaldo de Tablaturas) cargado aquí va directo a Mis ideas
+function importIdeas(items, m){
+  const KEY = 'tabs.ideas.v1';
+  let have = {}; try { have = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ have = {}; }
+  let added = 0, updated = 0, kept = 0;
+  for (const d of items) {
+    if (!d || typeof d.id !== 'string' || typeof d.tab !== 'string' || !['g', 'b', 'd'].includes(d.inst)) continue;
+    const h = have[d.id];
+    if (!h) { have[d.id] = d; added++; }
+    else if ((Number(d.updated) || 0) > (Number(h.updated) || 0)) { have[d.id] = d; updated++; }
+    else kept++;
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(have)); }
+  catch(e){ m.textContent = 'No hay espacio en el teléfono para esas ideas.'; return; }
+  m.textContent = 'Ese era el archivo de ideas: quedaron en Mis ideas (' + added + ' nuevas, ' + updated + ' actualizadas' + (kept ? ', ' + kept + ' ya estaban' : '') + '). Vuelve con ← Mis ideas para verlas.';
+}
 $('delBtn').onclick = async () => {
   if (!confirm('¿Borrar todas las canciones de la biblioteca de este teléfono? Tus correcciones también se borran. Tus ideas no se tocan.')) return;
   await tx('songs', 'readwrite', s => s.clear()); await tx('edits', 'readwrite', s => s.clear());
