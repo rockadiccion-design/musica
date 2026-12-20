@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grabadora</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Grabadora">
+<meta name="theme-color" content="#0e1419">
+<style>
+:root{--bg:#0e1419;--panel:#17222c;--line:#2a3845;--text:#e8eef2;--mut:#8b9ba7;--acc:#15bdd1;--wave:#101820;--rec:#ff4d4d;--hw:118px;--rh:78px}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.35 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+body.lock{overflow:hidden;position:fixed;inset:0}
+section{max-width:760px;margin:0 auto;padding:14px 16px 28px}
+h1{font-size:28px;margin:6px 0 2px}
+h2{font-size:20px;margin:0 0 10px}
+h3{font-size:16px;margin:16px 0 6px}
+p{margin:6px 0}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:disabled{opacity:.4}
+button.pri{background:var(--acc);color:#04222a;border-color:transparent;font-weight:650}
+button.on{background:#1d4c56;border-color:var(--acc)}
+button.big{width:100%;font-size:18px;min-height:54px;margin:12px 0 4px}
+button.ic{padding:0 10px;font-size:18px}
+input[type=number],input[type=text],select{font:inherit;color:inherit;background:var(--wave);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
+input[type=number]{width:3.4em;text-align:center;-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* biblioteca */
+#list{margin-top:14px}
+.song{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:6px 6px 6px 14px;margin:8px 0}
+.song .open{flex:1;min-width:0;text-align:left;background:none;border:0;padding:6px 0}
+.song .t{display:block;font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .m{display:block;font-size:13px;color:var(--mut)}
+.song button.ic{background:none;border-color:transparent;color:var(--mut)}
+.store{margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
+
+/* hojas */
+.sheet{position:fixed;inset:0;background:#000a;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet .card{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.row{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin-top:10px}
+.row.l{justify-content:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chips button{min-height:36px;padding:0 12px;font-size:15px}
+.sheet input[type=text]{width:100%}
+.sheet select{width:100%}
+.sheet .sec{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+.sheet .sl{max-width:420px}
+
+/* proyecto */
+#proj{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+.top{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;flex:none}
+.top .nm{flex:1;min-width:0;background:none;border:0;text-align:left;font-size:19px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.tp{display:flex;align-items:center;gap:8px;padding:4px 10px 6px;flex:none;flex-wrap:wrap}
+#playB{min-width:60px;font-size:20px}
+#recB{min-width:60px;font-size:22px;color:var(--rec)}
+#recB.on{background:var(--rec);color:#fff;border-color:transparent}
+.clk{display:flex;flex-direction:column;line-height:1.15;min-width:6.6em}
+#clock{font-variant-numeric:tabular-nums;font-size:17px}
+#recTo{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
+.meter{flex:1;min-width:50px;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#51b883;border-radius:4px}
+.meter.hot i{background:var(--rec)}
+.opts{display:flex;gap:6px;overflow-x:auto;padding:0 10px 6px;flex:none;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.opts::-webkit-scrollbar{display:none}
+.opts>*{flex:none}
+.opts button{min-height:40px;padding:0 10px;font-size:15px}
+.g{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:14px;color:var(--mut)}
+.g button{min-width:36px;padding:0}
+.g input{min-height:36px;color:var(--text)}
+#scroller{flex:1;min-height:0;overflow:auto;position:relative;border-top:1px solid var(--line);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#content{position:relative;min-width:100%}
+.rrow{display:flex;position:sticky;top:0;z-index:4;height:28px;background:var(--bg);border-bottom:1px solid var(--line)}
+.corner{position:sticky;left:0;z-index:5;width:var(--hw);flex:none;background:var(--bg);border-right:1px solid var(--line);display:flex;align-items:center;padding:0 4px}
+.corner button{min-height:24px;padding:0 8px;font-size:13px;border-radius:7px}
+.ruler{position:relative;flex:none;height:27px;cursor:pointer}
+.ruler span{position:absolute;top:0;bottom:0;font-size:12px;color:var(--mut);padding:6px 0 0 4px;border-left:1px solid var(--line);pointer-events:none}
+.trow{display:flex;height:var(--rh);border-bottom:1px solid var(--line)}
+.th{position:sticky;left:0;z-index:3;width:var(--hw);flex:none;background:var(--panel);border-right:1px solid var(--line);border-left:5px solid var(--c);padding:5px 6px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.th.act{background:#1b3a44}
+.th .tn{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;min-height:22px}
+.th.act .tn::before{content:"● ";color:var(--rec)}
+.th .bb{display:flex;gap:5px;align-items:center}
+.th .bb button{min-height:34px;min-width:0;width:40px;flex:none;padding:0;font-weight:700;font-size:14px}
+.th .bm.on{background:#5a2a22;border-color:#ff6b5a}
+.th .bs.on{background:#4f4416;border-color:#ffd166}
+.th .vrow{display:none;flex:1;min-width:0;align-items:center;gap:6px}
+.th .vrow .sl{flex:1;height:34px}
+.th .vrow .pc{font-size:13px;color:var(--mut);width:3em;text-align:right}
+#proj.mixmode{--hw:250px}
+#proj.mixmode .th .vrow{display:flex}
+.trow.off .lane{opacity:.45}
+.lane{position:relative;flex:none;background-image:linear-gradient(to right,#33465a 1px,transparent 1px),linear-gradient(to right,#ffffff0e 1px,transparent 1px)}
+.clip{position:absolute;top:5px;bottom:5px;border-radius:7px;border:1px solid var(--c);overflow:hidden}
+.clip canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.clip.sel{border:2px solid #fff;touch-action:none;z-index:1;box-shadow:0 2px 10px #000a}
+.clip.sel::before,.clip.sel::after{content:"";position:absolute;top:0;bottom:0;width:14px;background:#ffffff30;pointer-events:none}
+.clip.sel::before{left:0}.clip.sel::after{right:0}
+.clip.recb{background:#ff4d4d40;border-color:var(--rec)}
+.trow.tmp .th{border-left-color:var(--rec)}
+#ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;z-index:2;pointer-events:none}
+#ph.rec{background:var(--rec)}
+.addrow{position:sticky;left:0;display:flex;gap:8px;padding:10px;width:max-content}
+.addrow button{font-size:15px}
+.tools{display:flex;gap:6px;overflow-x:auto;padding:6px 10px 4px;border-top:1px solid var(--line);flex:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tools button{flex:none;min-height:42px;padding:0 11px;font-size:15px}
+.tools .sep{flex:none;width:1px;background:var(--line);margin:4px 2px}
+#msg{padding:2px 12px 4px;font-size:13px;color:var(--mut);min-height:22px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loading{padding:30px 16px;color:var(--mut)}
+
+/* deslizador */
+.sl{position:relative;height:40px;touch-action:none;cursor:pointer;--v:0}
+.sl::before{content:"";position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--line)}
+.sl .f{position:absolute;left:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--c,var(--acc));width:calc(var(--v) * 100%)}
+.sl .k{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#fff;left:calc(var(--v) * 100%);box-shadow:0 1px 3px #0008}
+.sl .mk{position:absolute;left:50%;top:50%;width:2px;height:14px;margin:-7px 0 0 -1px;background:var(--mut)}
+</style>
+</head>
+<body>
+
+<section id="lib">
+  <h1>Grabadora</h1>
+  <p class="mut">Graba ideas por pistas con el micrófono del iPhone: una guitarra, después el bajo escuchando la guitarra, después la batería.</p>
+  <button id="newB" class="pri big">＋ Proyecto nuevo</button>
+  <button id="loadB" class="big">Cargar respaldo (.zip)</button>
+  <p class="mut small">Usa audífonos con cable: así el micrófono no graba lo que ya suena. Los Bluetooth agregan retraso.</p>
+  <div id="list"></div>
+  <p id="empty" class="mut" hidden>Todavía no hay proyectos. Crea el primero.</p>
+  <div class="store">
+    <p id="storeInfo" class="mut small"></p>
+    <button id="persistB" hidden>Proteger del borrado automático</button>
+    <p class="mut small">Versión 1</p>
+  </div>
+</section>
+
+<div id="proj" hidden>
+  <div class="top">
+    <button id="back" class="ic" aria-label="Volver a los proyectos">‹</button>
+    <button id="projName" class="nm" aria-label="Cambiar nombre"></button>
+    <button id="menuB" class="ic" aria-label="Más opciones">⋯</button>
+  </div>
+  <div class="tp">
+    <button id="homeB" class="ic" aria-label="Ir al inicio">⏮</button>
+    <button id="playB" class="pri" aria-label="Reproducir">▶</button>
+    <button id="stopB" class="ic" aria-label="Detener">■</button>
+    <button id="recB" aria-label="Grabar">●</button>
+    <div class="clk"><span id="clock">1.1 · 00:00</span><span id="recTo"></span></div>
+    <div id="meter" class="meter" hidden><i></i></div>
+  </div>
+  <div class="opts">
+    <span class="g">Tempo<button data-step="bpm:-1" aria-label="Bajar tempo">−</button><input id="bpm" type="number" inputmode="numeric" min="40" max="240" aria-label="Tempo en BPM"><button data-step="bpm:1" aria-label="Subir tempo">+</button></span>
+    <span class="g">Compás<button data-step="beats:-1" aria-label="Menos pulsos">−</button><input id="beats" type="number" inputmode="numeric" min="1" max="12" aria-label="Pulsos por compás"><button data-step="beats:1" aria-label="Más pulsos">+</button>/4</span>
+    <button id="cinB"></button>
+    <button id="metroB"></button>
+    <button id="snapB"></button>
+    <span class="g">Zoom<button id="zoomOut" aria-label="Alejar">−</button><button id="zoomIn" aria-label="Acercar">+</button></span>
+  </div>
+  <div id="scroller"><div id="content"></div></div>
+  <div class="tools">
+    <button id="undoB" aria-label="Deshacer">↶</button>
+    <button id="redoB" aria-label="Rehacer">↷</button>
+    <span class="sep"></span>
+    <button id="splitB">Dividir</button>
+    <button id="copyB">Copiar</button>
+    <button id="cutB">Cortar</button>
+    <button id="pasteB">Pegar</button>
+    <button id="repB">Repetir…</button>
+    <button id="nudgeL" aria-label="Correr 10 ms antes">◀</button>
+    <button id="nudgeR" aria-label="Correr 10 ms después">▶</button>
+    <button id="delB" aria-label="Borrar">🗑</button>
+  </div>
+  <div id="msg" role="status"></div>
+</div>
+
+<!-- hoja: pista -->
+<div id="trkSheet" class="sheet" hidden>
+  <div class="card">
+    <h2>Pista</h2>
+    <input type="text" id="trkName" aria-label="Nombre de la pista">
+    <div class="chips" id="trkChips"></div>
+    <p class="mut small">Volumen <span id="trkPct"></span></p>
+    <div id="trkVol" class="sl" role="slider" aria-label="Volumen"><div class="mk"></div><div class="f"></div><div class="k"></div></div>
+    <div class="row"><button id="trkDel">Borrar pista</button><span style="flex:1"></span><button id="trkOk" class="pri">Listo</button></div>
+  </div>
+</div>
+
+<!-- hoja: repetir -->
+<div id="repSheet" class="sheet" hidden>
+  <div class="card">
+    <h2>Repetir el clip</h2>
+    <p class="mut small" id="repInfo"></p>
+    <div class="row l"><span>Agregar</span><button id="repMinus" aria-label="Menos">−</button><input id="repN" type="number" inputmode="numeric" min="1" max="64" value="3" aria-label="Veces"><button id="repPlus" aria-label="Más">+</button><span>copias seguidas</span></div>
+    <div class="row"><button id="repCancel">Cancelar</button><button id="repOk" class="pri">Repetir</button></div>
+  </div>
+</div>
+
+<!-- hoja: menú del proyecto -->
+<div id="menuSheet" class="sheet" hidden>
+  <div class="card">
+    <h2>Proyecto</h2>
+    <div class="row l"><button id="expMixB">Exportar mezcla (WAV)</button><button id="expTrkB">Exportar pistas (.zip)</button><button id="backupB">Guardar respaldo (.zip)</button></div>
+    <p id="expMsg" class="mut small" role="status"></p>
+    <div class="row l"><button id="saveFileB" class="pri" hidden>Guardar archivo</button></div>
+    <div class="row l"><button id="impAudioB">Importar audio como pista</button></div>
+    <div class="sec">
+      <h3>Retraso de grabación</h3>
+      <p class="mut small">El iPhone graba un poco atrasado respecto a lo que escuchas. La app corre cada toma nueva este tiempo para que calce con el compás.</p>
+      <div class="row l"><button id="latMinus" aria-label="Menos retraso">−</button><span id="latVal" style="min-width:6.5em;text-align:center"></span><button id="latPlus" aria-label="Más retraso">+</button><button id="calB">Medir retraso</button></div>
+      <p id="calMsg" class="mut small" role="status">Para medir: quítate los audífonos (o acerca uno al micrófono de abajo del iPhone), sube el volumen y deja todo en silencio. Suenan 8 clics.</p>
+    </div>
+    <div class="sec" id="micSec" hidden>
+      <h3>Micrófono</h3>
+      <select id="micSel" aria-label="Micrófono"></select>
+      <p class="mut small">Si tus audífonos con cable tienen micrófono, el iPhone puede usar ese. Elige aquí el del iPhone si suena mejor.</p>
+    </div>
+    <div class="sec">
+      <h3>Cómo se usa</h3>
+      <p class="mut small">● graba desde el cursor, después de un compás de conteo. Graba en la pista marcada con ● si está vacía desde el cursor; si no, crea una pista nueva. Mientras grabas suenan las otras pistas.</p>
+      <p class="mut small">Toca un clip para elegirlo. Con el clip elegido: arrástralo para moverlo (también a otra pista), arrastra sus bordes para recortarlo y tócalo donde quieras cortar antes de Dividir.</p>
+      <p class="mut small">Para un loop: recorta el clip justo a sus compases y usa Repetir, o Copiar y después Pegar varias veces (cada pegado queda detrás del anterior). Lo que pegas o mueves encima de otro clip lo reemplaza en esa parte.</p>
+      <p class="mut small">Imán: compás o pulso ajusta todo a la grilla del tempo. Por eso conviene elegir el tempo antes de grabar. ◀ ▶ corren el clip 10 ms para afinar a mano.</p>
+    </div>
+    <div class="row"><button id="menuOk" class="pri">Listo</button></div>
+  </div>
+</div>
+
+<input type="file" id="pickZip" accept=".zip,application/zip" multiple hidden>
+<input type="file" id="pickAudio" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff" multiple hidden>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const COLORS = ['#15bdd1', '#ff9f43', '#a58add', '#51b883', '#ff6b81', '#ffd166', '#4dabf7', '#e599f7'];
+const NAMES = ['Guitarra', 'Bajo', 'Batería', 'Voz', 'Teclado', 'Percusión', 'Guitarra 2'];
+const EPS = 1e-4, MINLEN = 0.02, PEAK_RATE = 200;
+const tick = () => new Promise(r => setTimeout(r, 0));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtMB = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : (b < 1e7 ? (b / 1e6).toFixed(1).replace('.', ',') : Math.round(b / 1e6)) + ' MB';
+const fmtTime = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const baseName = n => n.replace(/^.*[\/\\]/, '');
+const stemOf = n => baseName(n).replace(/\.[^.]+$/, '');
+const extOf = n => (baseName(n).match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+const safeName = n => String(n).replace(/[\\\/:*?"<>|]+/g, ' ').trim() || 'proyecto';
+
+/* ---------- base de datos en el teléfono (IndexedDB) ---------- */
+let dbp = null;
+function db() {
+  return dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open('grabadora', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains('projects')) d.createObjectStore('projects', {keyPath: 'id'});
+      if (!d.objectStoreNames.contains('files')) d.createObjectStore('files');
+    };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => { dbp = null; rej(r.error); };
+  }));
+}
+async function tx(stores, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(stores, mode);
+    let out;
+    const r = fn(t);
+    if (r) r.onsuccess = () => { out = r.result; };
+    t.oncomplete = () => res(out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error || new Error('abort'));
+  });
+}
+const allProjects = () => tx('projects', 'readonly', t => t.objectStore('projects').getAll());
+const getProject = id => tx('projects', 'readonly', t => t.objectStore('projects').get(id));
+const putProject = p => tx('projects', 'readwrite', t => t.objectStore('projects').put(p));
+async function getFileBlob(key) {
+  const v = await tx('files', 'readonly', t => t.objectStore('files').get(key));
+  if (v instanceof Blob) return v;
+  if (v && v.ab) return new Blob([v.ab], {type: v.type || ''});
+  return null;
+}
+async function putFile(key, blob) {
+  try { await tx('files', 'readwrite', t => { t.objectStore('files').put(blob, key); }); }
+  catch (e) {
+    if (e && e.name === 'QuotaExceededError') throw e;
+    const ab = await blob.arrayBuffer();   // por si el navegador no guarda Blobs
+    await tx('files', 'readwrite', t => { t.objectStore('files').put({ab, type: blob.type}, key); });
+  }
+}
+const delFiles = keys => keys.length ? tx('files', 'readwrite', t => { for (const k of keys) t.objectStore('files').delete(k); }) : Promise.resolve();
+async function deleteProjectData(p) {
+  await tx(['projects', 'files'], 'readwrite', t => {
+    t.objectStore('projects').delete(p.id);
+    for (const s of Object.values(p.sources || {})) t.objectStore('files').delete(s.key);
+  });
+}
+const projBytes = p => Object.values(p.sources || {}).reduce((a, s) => a + (s.size || 0), 0);
+
+/* ---------- WAV ---------- */
+function wavHead(ch, sr, bits, frames, fmt) {
+  const v = new DataView(new ArrayBuffer(44)), ba = ch * bits / 8;
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + frames * ba, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, fmt || 1, true); v.setUint16(22, ch, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * ba, true); v.setUint16(32, ba, true); v.setUint16(34, bits, true); str(36, 'data'); v.setUint32(40, frames * ba, true);
+  return v.buffer;
+}
+function encodeWav16(chans, sr) {
+  const ch = chans.length, n = chans[0].length, out = new Int16Array(n * ch);
+  for (let i = 0, o = 0; i < n; i++) for (let c = 0; c < ch; c++, o++) {
+    const x = chans[c][i];
+    out[o] = x >= 1 ? 32767 : x <= -1 ? -32768 : (x < 0 ? x * 32768 : x * 32767);
+  }
+  return new Blob([wavHead(ch, sr, 16, n), out.buffer], {type: 'audio/wav'});
+}
+// WAV de 24 bits; baja el nivel solo si hay picos que saturan
+async function encodeWav24(buf, onProg) {
+  const ch = buf.numberOfChannels, n = buf.length, sr = buf.sampleRate;
+  const data = []; for (let c = 0; c < ch; c++) data.push(buf.getChannelData(c));
+  let peak = 0;
+  for (const d of data) for (let i = 0; i < n; i++) { const a = d[i] < 0 ? -d[i] : d[i]; if (a > peak) peak = a; }
+  const mg = peak > 0.98 ? 0.98 / peak : 1;
+  const parts = [wavHead(ch, sr, 24, n)], B = 65536;
+  for (let a = 0; a < n; a += B) {
+    const e = Math.min(n, a + B), u8 = new Uint8Array((e - a) * ch * 3);
+    let o = 0;
+    for (let i = a; i < e; i++) for (let c = 0; c < ch; c++) {
+      let x = data[c][i] * mg; x = x > 1 ? 1 : x < -1 ? -1 : x;
+      let v = Math.round(x * 8388607); if (v < 0) v += 16777216;
+      u8[o++] = v & 255; u8[o++] = (v >> 8) & 255; u8[o++] = (v >> 16) & 255;
+    }
+    parts.push(u8);
+    if (onProg && (a / B) % 16 === 0) { onProg(a / n); await tick(); }
+  }
+  return {parts, reduced: mg < 1};
+}
+function parseWav(ab) {
+  const v = new DataView(ab), L = v.byteLength;
+  const str = (o, n) => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(v.getUint8(o + i)); return s; };
+  if (L < 44 || str(0, 4) !== 'RIFF' || str(8, 4) !== 'WAVE') return null;
+  let p = 12, fmt = null, data = null;
+  while (p + 8 <= L) {
+    const id = str(p, 4), sz = v.getUint32(p + 4, true);
+    if (id === 'fmt ') {
+      fmt = {tag: v.getUint16(p + 8, true), ch: v.getUint16(p + 10, true), sr: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true)};
+      if (fmt.tag === 0xFFFE && sz >= 26) fmt.tag = v.getUint16(p + 32, true);
+    } else if (id === 'data') { data = {off: p + 8, len: Math.min(sz, L - p - 8)}; break; }
+    p += 8 + sz + (sz & 1);
+  }
+  if (!fmt || !data || !fmt.ch || !fmt.sr) return null;
+  const {tag, ch, bits} = fmt, bps = bits / 8, n = Math.floor(data.len / (bps * ch));
+  const out = []; for (let c = 0; c < ch; c++) out.push(new Float32Array(n));
+  let o = data.off;
+  if (tag === 1 && bits === 16) {
+    if (o % 2 === 0) { const a = new Int16Array(ab, o, n * ch); for (let i = 0, k = 0; i < n; i++) for (let c = 0; c < ch; c++) out[c][i] = a[k++] / 32768; }
+    else for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++, o += 2) out[c][i] = v.getInt16(o, true) / 32768;
+  } else if (tag === 1 && bits === 24) {
+    const u = new Uint8Array(ab, o, n * ch * 3);
+    for (let i = 0, k = 0; i < n; i++) for (let c = 0; c < ch; c++, k += 3) { let x = u[k] | (u[k + 1] << 8) | (u[k + 2] << 16); if (x & 0x800000) x -= 0x1000000; out[c][i] = x / 8388608; }
+  } else if (tag === 3 && bits === 32) {
+    for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++, o += 4) out[c][i] = v.getFloat32(o, true);
+  } else return null;
+  return {sr: fmt.sr, chans: out};
+}
+
+/* ---------- zip (sin compresión al guardar; lee también comprimidos) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8, c) { for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return c; }
+async function makeZip(entries) {
+  const enc = new TextEncoder(), out = [], cd = [];
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const e of entries) {
+    const nm = enc.encode(e.name);
+    let crc = 0xFFFFFFFF, size = 0;
+    for (const p of e.parts) { const u = p instanceof Uint8Array ? p : new Uint8Array(p); crc = crc32(u, crc); size += u.length; await tick(); }
+    crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x800, true); lh.setUint16(10, dosT, true); lh.setUint16(12, dosD, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, nm.length, true);
+    out.push(lh.buffer, nm, ...e.parts);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x800, true); ch.setUint16(12, dosT, true); ch.setUint16(14, dosD, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cd.push(ch.buffer, nm);
+    off += 30 + nm.length + size;
+  }
+  const cdSize = cd.reduce((a, b) => a + b.byteLength, 0), eo = new DataView(new ArrayBuffer(22));
+  eo.setUint32(0, 0x06054b50, true); eo.setUint16(8, entries.length, true); eo.setUint16(10, entries.length, true); eo.setUint32(12, cdSize, true); eo.setUint32(16, off, true);
+  return new Blob([...out, ...cd, eo.buffer], {type: 'application/zip'});
+}
+async function readZip(file) {
+  const size = file.size, tailLen = Math.min(size, 65557);
+  const tail = new DataView(await file.slice(size - tailLen).arrayBuffer());
+  let eo = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+  if (eo < 0) throw new Error('zip');
+  const count = tail.getUint16(eo + 10, true), cdSize = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
+  if (cdOff === 0xffffffff || count === 0xffff) throw new Error('zip64');
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const out = [];
+  let p = 0;
+  for (let n = 0; n < count && p + 46 <= cd.byteLength; n++) {
+    if (cd.getUint32(p, true) !== 0x02014b50) break;
+    const method = cd.getUint16(p + 10, true), csize = cd.getUint32(p + 20, true);
+    const nl = cd.getUint16(p + 28, true), xl = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true), lho = cd.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl));
+    out.push({name, method, csize, lho});
+    p += 46 + nl + xl + cl;
+  }
+  for (const e of out) e.blob = async () => {
+    const h = new DataView(await file.slice(e.lho, e.lho + 30).arrayBuffer());
+    if (h.getUint32(0, true) !== 0x04034b50) throw new Error('zip');
+    const start = e.lho + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    const raw = file.slice(start, start + e.csize);
+    if (e.method === 0) return raw;
+    if (e.method === 8 && typeof DecompressionStream !== 'undefined') return await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    throw new Error('method');
+  };
+  return out;
+}
+
+/* ---------- guardar archivos (Compartir o descargar) ---------- */
+let outFile = null;
+async function saveFile(f, msgFn) {
+  try {
+    if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f]}); msgFn('Listo.'); return; }
+  } catch (e) { if (e && e.name === 'AbortError') { msgFn('Cancelaste. El archivo sigue listo para guardar.'); return; } }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    msgFn('Archivo descargado.');
+  } catch (e) { msgFn('No pude guardar el archivo aquí.'); }
+}
+
+/* ---------- biblioteca ---------- */
+async function renderLib() {
+  let ps = [];
+  try { ps = await allProjects(); } catch (e) { $('list').innerHTML = '<p class="mut">No pude abrir los proyectos guardados en este teléfono.</p>'; return; }
+  ps.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  $('empty').hidden = ps.length > 0;
+  $('list').innerHTML = ps.map(p => {
+    const d = new Date(p.updated || p.created || Date.now());
+    const day = d.toLocaleDateString('es-CL', {day: 'numeric', month: 'short'});
+    const n = (p.tracks || []).length;
+    let end = 0; for (const t of p.tracks || []) for (const c of t.clips) end = Math.max(end, c.start + c.len);
+    return `<div class="song" data-id="${esc(p.id)}"><button class="open"><span class="t">${esc(p.name)}</span><span class="m">${n} ${n === 1 ? 'pista' : 'pistas'} · ${fmtTime(end)} · ${fmtMB(projBytes(p))} · ${esc(day)}</span></button>` +
+      `<button class="ic ren" aria-label="Cambiar nombre">✎</button><button class="ic del" aria-label="Borrar">🗑</button></div>`;
+  }).join('');
+  libBytes = ps.reduce((a, p) => a + projBytes(p), 0); libCount = ps.length;
+  renderStore();
+}
+let libBytes = 0, libCount = 0;
+async function renderStore() {
+  const info = $('storeInfo'), b = $('persistB');
+  let txt = libCount ? 'Tus ' + libCount + (libCount === 1 ? ' proyecto ocupa ' : ' proyectos ocupan ') + fmtMB(libBytes) + ' en este teléfono.' : '';
+  let kept = false;
+  try { if (navigator.storage && navigator.storage.persisted) kept = await navigator.storage.persisted(); } catch (e) {}
+  if (navigator.storage && navigator.storage.persist) txt += kept ? ' Están protegidos del borrado automático.' : ' Si el teléfono se queda sin espacio, podría borrar lo guardado aquí. Guarda respaldos de lo que te importe.';
+  info.textContent = txt.trim();
+  b.hidden = kept || !(navigator.storage && navigator.storage.persist);
+}
+$('persistB').addEventListener('click', async () => {
+  let ok = false;
+  try { ok = await navigator.storage.persist(); } catch (e) {}
+  await renderStore();
+  if (!ok) $('storeInfo').textContent += ' El teléfono no aceptó todavía; suele aceptarlo en la app agregada a inicio.';
+});
+$('list').addEventListener('click', async e => {
+  const row = e.target.closest('.song'); if (!row) return;
+  const id = row.dataset.id;
+  if (e.target.closest('.open')) { openProject(id); return; }
+  const p = await getProject(id); if (!p) return;
+  if (e.target.closest('.ren')) {
+    const n = prompt('Nombre del proyecto', p.name);
+    if (n && n.trim()) { p.name = n.trim(); await putProject(p); renderLib(); }
+  } else if (e.target.closest('.del')) {
+    if (confirm('¿Borrar "' + p.name + '" de este teléfono? Se pierden sus grabaciones si no guardaste un respaldo.')) { await deleteProjectData(p); renderLib(); }
+  }
+});
+function newProjectObj(name) {
+  return {id: uid('p'), name, created: Date.now(), updated: Date.now(), bpm: 100, beats: 4, countin: 1, metro: true, snap: 'bar', pps: 0, colorN: 0, tracks: [], sources: {}};
+}
+$('newB').addEventListener('click', async () => {
+  const d = new Date();
+  const def = 'Idea ' + d.toLocaleDateString('es-CL', {day: 'numeric', month: 'short'}) + ' ' + d.toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit'});
+  const n = prompt('Nombre del proyecto', def);
+  if (n === null) return;
+  const p = newProjectObj(n.trim() || def);
+  await putProject(p);
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
+  openProject(p.id);
+});
+$('loadB').addEventListener('click', () => $('pickZip').click());
+$('pickZip').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  let ok = 0, bad = [];
+  for (const f of files) { try { await importBackup(f); ok++; } catch (err) { bad.push(f.name); } }
+  await renderLib();
+  if (bad.length) alert('No pude cargar: ' + bad.join(', ') + '. Tiene que ser un respaldo guardado por esta app.');
+});
+async function importBackup(file) {
+  const entries = await readZip(file);
+  const pj = entries.find(e => /(^|\/)project\.json$/.test(e.name));
+  if (!pj) throw new Error('nojson');
+  const data = JSON.parse(await (await pj.blob()).text());
+  const src = data && data.app === 'grabadora' && data.project;
+  if (!src || !Array.isArray(src.tracks) || typeof src.sources !== 'object') throw new Error('format');
+  const p = Object.assign(newProjectObj(String(src.name || 'Respaldo')), src);
+  p.id = uid('p'); p.updated = Date.now();
+  const byName = new Map(entries.map(e => [e.name, e]));
+  const sources = {};
+  for (const [sid, s] of Object.entries(src.sources)) {
+    const ent = byName.get(s.file) || [...byName.values()].find(e => e.name.endsWith('/' + s.file));
+    if (!ent) continue;
+    let blob = await ent.blob();
+    blob = new Blob([blob], {type: s.type === 'wav' ? 'audio/wav' : (blob.type || '')});
+    const key = p.id + '/' + sid;
+    await putFile(key, blob);
+    sources[sid] = {key, sr: s.sr, ch: s.ch, len: s.len, type: s.type, name: s.name, size: blob.size};
+  }
+  p.sources = sources;
+  for (const t of p.tracks) t.clips = (t.clips || []).filter(c => sources[c.src]);
+  await putProject(p);
+}
+
+/* ---------- audio ---------- */
+let ctx = null;
+function setSession(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
+setSession('playback');   // que suene aunque el iPhone esté en silencio
+function getCtx() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({latencyHint: 'interactive'}); } catch (e) { ctx = new AC(); }
+    clickBufs = null;
+  }
+  return ctx;
+}
+async function resumeCtx() {
+  const c = getCtx();
+  if (c.state === 'running') return true;
+  try { await Promise.race([c.resume(), sleep(700)]); } catch (e) {}
+  return c.state === 'running';
+}
+function decode(ab) {
+  return new Promise((res, rej) => {
+    const p = getCtx().decodeAudioData(ab, res, rej);
+    if (p && p.then) p.then(res, rej);
+  });
+}
+function makeBuffer(chans, sr) {
+  const len = Math.max(1, chans[0].length);
+  let b;
+  try { b = new AudioBuffer({length: len, numberOfChannels: chans.length, sampleRate: sr}); }
+  catch (e) { b = getCtx().createBuffer(chans.length, len, sr); }
+  chans.forEach((d, c) => { if (d.length) b.getChannelData(c).set(d); });
+  return b;
+}
+function peaksOf(buf) {
+  const sr = buf.sampleRate, hop = Math.max(1, Math.round(sr / PEAK_RATE)), len = buf.length, n = Math.ceil(len / hop), p = new Float32Array(n);
+  let max = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let b = 0; b < n; b++) {
+      let m = p[b];
+      for (let i = b * hop, e = Math.min(len, i + hop); i < e; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > m) m = v; }
+      p[b] = m; if (m > max) max = m;
+    }
+  }
+  return {p, hop, sr, vis: Math.min(8, 0.9 / Math.max(max, 0.02))};   // el micrófono suele grabar bajo: la forma de onda se agranda para verla
+}
+let clickBufs = null;
+function getClicks() {
+  if (clickBufs) return clickBufs;
+  const c = getCtx(), sr = c.sampleRate, n = Math.floor(sr * 0.06);
+  const mk = (f, a) => { const b = c.createBuffer(1, n, sr), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const t = i / sr; d[i] = Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 60) * a; } return b; };
+  clickBufs = {acc: mk(1500, 0.6), reg: mk(1000, 0.45)};
+  return clickBufs;
+}
+
+/* ---------- micrófono y captura ---------- */
+const CAP_SRC = `class Cap extends AudioWorkletProcessor{
+constructor(){super();this.on=false;this.from=0;this.to=Infinity;this.buf=new Float32Array(16384);this.n=0;this.first=-1;
+this.port.onmessage=e=>{const d=e.data;if(d.cmd==='start'){this.on=true;this.from=d.from;this.to=Infinity;this.n=0;this.first=-1;}
+else if(d.cmd==='stop'){this.to=d.to;if(!this.on)this.port.postMessage({data:new Float32Array(0),done:true,first:this.first});}};}
+flush(done){const out=this.buf.slice(0,this.n);this.n=0;this.port.postMessage({data:out,done:done,first:this.first},[out.buffer]);}
+process(inputs){if(!this.on)return true;const inp=inputs[0];const ch=inp&&inp[0];const N=ch?ch.length:128;const f0=currentFrame;
+const a=Math.max(0,this.from-f0),b=Math.min(N,this.to-f0);
+for(let i=a;i<b;i++){if(this.first<0)this.first=f0+i;this.buf[this.n++]=ch?ch[i]:0;if(this.n===this.buf.length)this.flush(false);}
+if(f0+N>=this.to){this.flush(true);this.on=false;}return true;}}
+registerProcessor('cap',Cap);`;
+const workletCtxs = new WeakSet();
+let mic = null;
+function micErr(e) {
+  const n = e && e.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'El iPhone no dio permiso al micrófono. Revisa Ajustes > Safari > Micrófono (o el permiso de esta app) y vuelve a intentar.';
+  if (n === 'NotFoundError') return 'No encontré un micrófono.';
+  return 'No pude abrir el micrófono.';
+}
+async function ensureMic() {
+  if (mic && mic.ctx === ctx && mic.stream.active) return mic;
+  releaseMic();
+  setSession('play-and-record');
+  const want = localStorage.getItem('grabadora.mic');
+  const base = {echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1};
+  let stream;
+  try {
+    try { stream = await navigator.mediaDevices.getUserMedia({audio: want ? Object.assign({deviceId: {exact: want}}, base) : base}); }
+    catch (e) {
+      if (want && e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) { localStorage.removeItem('grabadora.mic'); stream = await navigator.mediaDevices.getUserMedia({audio: base}); }
+      else throw e;
+    }
+  } catch (e) { setSession('playback'); throw e; }
+  const tr = stream.getAudioTracks()[0];
+  const st = tr && tr.getSettings ? tr.getSettings() : {};
+  // al abrir el micrófono el iPhone puede cambiar la frecuencia de muestreo: el audio se rehace para que no suene raro
+  if (ctx && st.sampleRate && ctx.sampleRate !== st.sampleRate && !T.playing) { try { await ctx.close(); } catch (e) {} ctx = null; }
+  const c = getCtx();
+  const src = c.createMediaStreamSource(stream);
+  const an = c.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const sink = c.createGain(); sink.gain.value = 0; sink.connect(c.destination);
+  let cap = null, worklet = false;
+  try {
+    if (c.audioWorklet && window.AudioWorkletNode) {
+      if (!workletCtxs.has(c)) {
+        const url = URL.createObjectURL(new Blob([CAP_SRC], {type: 'application/javascript'}));
+        await c.audioWorklet.addModule(url); workletCtxs.add(c);
+      }
+      cap = new AudioWorkletNode(c, 'cap', {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit'});
+      worklet = true;
+    }
+  } catch (e) { cap = null; worklet = false; }
+  if (!cap) cap = c.createScriptProcessor(4096, 1, 1);
+  src.connect(cap); cap.connect(sink);
+  mic = {stream, src, an, cap, sink, ctx: c, worklet, rec: null, abuf: new Float32Array(1024), level: 0};
+  if (worklet) cap.port.onmessage = e => onCapMsg(e.data);
+  else cap.onaudioprocess = spProcess;
+  if (tr) tr.addEventListener('ended', () => { if (mic && mic.stream === stream) { setMsg('Se cortó el micrófono.'); if (T.recording) stopPlay(); releaseMic(); } });
+  $('meter').hidden = false;
+  listMics();
+  return mic;
+}
+function releaseMic() {
+  if (!mic) return;
+  const m = mic; mic = null;
+  if (m.rec) finishRec(m.rec);
+  try { m.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  for (const n of [m.src, m.an, m.cap, m.sink]) { try { n.disconnect(); } catch (e) {} }
+  if (m.worklet) { try { m.cap.port.onmessage = null; } catch (e) {} } else m.cap.onaudioprocess = null;
+  $('meter').hidden = true;
+  setSession('playback');
+}
+function capStart(from) {
+  if (!mic) return;
+  mic.rec = {from, to: Infinity, chunks: [], first: -1, fin: false};
+  if (mic.worklet) mic.cap.port.postMessage({cmd: 'start', from});
+}
+function capStop(to) {
+  return new Promise(res => {
+    const r = mic && mic.rec;
+    if (!r) { res(null); return; }
+    r.resolve = res; r.to = to;
+    r.tm = setTimeout(() => finishRec(r), 2500);
+    if (mic.worklet) mic.cap.port.postMessage({cmd: 'stop', to});
+  });
+}
+function onCapMsg(d) {
+  const r = mic && mic.rec; if (!r || r.fin) return;
+  if (d.first >= 0 && r.first < 0) r.first = d.first;
+  if (d.data && d.data.length) r.chunks.push(d.data);
+  if (d.done) finishRec(r);
+}
+function spProcess(e) {
+  const r = mic && mic.rec; if (!r || r.fin) return;
+  const d = e.inputBuffer.getChannelData(0), N = d.length, sr = mic.ctx.sampleRate;
+  const pt = e.playbackTime != null ? e.playbackTime : mic.ctx.currentTime;
+  const f0 = Math.round(pt * sr) - N;
+  const a = Math.max(0, r.from - f0), b = Math.min(N, r.to - f0);
+  if (b > a) { if (r.first < 0) r.first = f0 + a; r.chunks.push(d.slice(a, b)); }
+  if (f0 + N >= r.to) finishRec(r);
+}
+function finishRec(r) {
+  if (r.fin) return;
+  r.fin = true; clearTimeout(r.tm);
+  if (mic && mic.rec === r) mic.rec = null;
+  let total = 0; for (const c of r.chunks) total += c.length;
+  const pad = r.first > r.from ? r.first - r.from : 0;
+  const out = new Float32Array(pad + total);
+  let o = pad; for (const c of r.chunks) { out.set(c, o); o += c.length; }
+  if (r.resolve) r.resolve(out);
+}
+async function listMics() {
+  try {
+    const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const want = localStorage.getItem('grabadora.mic') || '';
+    $('micSec').hidden = ds.length < 2;
+    $('micSel').innerHTML = '<option value="">Automático (el que elija el iPhone)</option>' +
+      ds.map((d, i) => `<option value="${esc(d.deviceId)}"${d.deviceId === want ? ' selected' : ''}>${esc(d.label || ('Micrófono ' + (i + 1)))}</option>`).join('');
+  } catch (e) {}
+}
+$('micSel').addEventListener('change', () => {
+  const v = $('micSel').value;
+  if (v) localStorage.setItem('grabadora.mic', v); else localStorage.removeItem('grabadora.mic');
+  releaseMic();
+  $('calMsg').textContent = 'Micrófono cambiado. Se usa en la próxima grabación.';
+});
+
+/* retraso de grabación (ms) */
+function latMs() { const v = parseFloat(localStorage.getItem('grabadora.lat')); return isFinite(v) ? v : 50; }
+function setLat(v, measured) {
+  localStorage.setItem('grabadora.lat', String(clamp(Math.round(v), 0, 500)));
+  if (measured != null) localStorage.setItem('grabadora.latMeasured', measured ? '1' : '0');
+  showLat();
+}
+function showLat() { $('latVal').textContent = latMs() + ' ms' + (localStorage.getItem('grabadora.latMeasured') === '1' ? '' : ' (sin medir)'); }
+$('latMinus').addEventListener('click', () => setLat(latMs() - 5, false));
+$('latPlus').addEventListener('click', () => setLat(latMs() + 5, false));
+$('calB').addEventListener('click', calibrate);
+function analyzeCal(d, sr, N, gap, lead) {
+  const ds = [];
+  for (let k = 0; k < N; k++) {
+    const i0 = Math.round((lead + k * gap) * sr), i1 = Math.min(d.length, i0 + Math.round(0.42 * sr));
+    if (i1 <= i0) continue;
+    let nf = 0; for (let i = Math.max(0, i0 - Math.round(0.05 * sr)); i < i0; i++) { const a = Math.abs(d[i]); if (a > nf) nf = a; }
+    let pk = 0; for (let i = i0; i < i1; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+    if (pk < 0.004 || pk < nf * 3) continue;
+    const th = Math.max(nf * 2, pk * 0.3);
+    for (let i = i0; i < i1; i++) if (Math.abs(d[i]) >= th) { ds.push((i - i0) / sr); break; }
+  }
+  if (ds.length < 5) return null;
+  ds.sort((a, b) => a - b);
+  const med = ds[ds.length >> 1], spread = ds[ds.length - 2] - ds[1];
+  return {ms: Math.round(med * 1000), n: ds.length, ok: spread < 0.02};
+}
+async function calibrate() {
+  const st = $('calMsg');
+  if (calBusy) return;
+  if (T.playing) await stopPlay();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.textContent = 'Este navegador no deja usar el micrófono.'; return; }
+  calBusy = true;
+  try {
+    try { await ensureMic(); } catch (e) { st.textContent = micErr(e); return; }
+    if (!(await resumeCtx())) { st.textContent = 'Micrófono listo. Toca "Medir retraso" otra vez.'; return; }
+    const c = ctx, sr = c.sampleRate, N = 8, gap = 0.5, lead = 0.1;
+    st.textContent = 'Escuchando… deja el iPhone quieto y en silencio.';
+    const start = c.currentTime + 0.5;
+    capStart(Math.round((start - lead) * sr));
+    const n = Math.floor(sr * 0.004), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (i < 3 ? 1 : Math.sin(2 * Math.PI * 2500 * i / sr)) * (1 - i / n) * 0.95;
+    for (let k = 0; k < N; k++) { const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(start + k * gap); }
+    await sleep((start - c.currentTime + N * gap + 0.45) * 1000);
+    const data = await capStop(Math.round(c.currentTime * sr));
+    const res = data && analyzeCal(data, sr, N, gap, lead);
+    if (!res) { st.textContent = 'No escuché bien los clics. Sube el volumen, saca los audífonos (o acerca uno al micrófono) y prueba otra vez.'; return; }
+    setLat(res.ms, true);
+    st.textContent = 'Retraso medido: ' + res.ms + ' ms (' + res.n + ' de ' + N + ' clics).' + (res.ok ? '' : ' Los clics salieron disparejos; si las tomas no calzan, mide otra vez en silencio.') + ' Se aplica a las tomas nuevas.';
+  } finally { calBusy = false; }
+}
+let calBusy = false;
+
+/* ---------- proyecto abierto ---------- */
+let P = null, BUF = new Map(), sel = {track: null, clip: null}, hist = [], fut = [], clipboard = null, raf = 0, openTok = 0;
+const T = {playing: false, recording: false, busy: false, pos: 0, P0: 0, T0: 0, srcs: [], gains: new Map(), clicks: [], metroN: 0, metroTimer: 0, recTrack: null, pre: 0, autoEnd: 0};
+let wake = null;
+const beatSec = () => 60 / P.bpm;
+const barSec = () => beatSec() * P.beats;
+const HW = () => document.getElementById('proj').classList.contains('mixmode') ? 250 : 118;
+function snapIf(t) { const g = P.snap === 'bar' ? barSec() : P.snap === 'beat' ? beatSec() : 0; return g ? Math.round(t / g) * g : t; }
+function songEnd() { let e = 0; for (const t of P.tracks) for (const c of t.clips) e = Math.max(e, c.start + c.len); return e; }
+const trackById = id => P && P.tracks.find(t => t.id === id) || null;
+function selClip() { const t = trackById(sel.track); const c = t && t.clips.find(x => x.id === sel.clip); return c ? {t, c} : null; }
+const srcDur = sid => { const s = P.sources[sid]; return s ? s.len / s.sr : 0; };
+function setMsg(t) { $('msg').textContent = t || ''; }
+
+async function openProject(id) {
+  const tok = ++openTok;
+  const p = await getProject(id); if (!p) return;
+  P = p; BUF = new Map(); sel = {track: P.tracks.length ? P.tracks[0].id : null, clip: null}; hist = []; fut = []; clipboard = null;
+  T.pos = 0;
+  if (!P.pps) P.pps = 150 / barSec();
+  $('lib').hidden = true; $('proj').hidden = false; document.body.classList.add('lock');
+  $('projName').textContent = P.name;
+  $('proj').classList.toggle('mixmode', localStorage.getItem('grabadora.mix') === '1');
+  syncOpts(); setMsg('');
+  $('content').innerHTML = '<p class="loading" id="loadMsg">Preparando pistas…</p>';
+  const ids = Object.keys(P.sources), errs = [];
+  for (let i = 0; i < ids.length; i++) {
+    const s = P.sources[ids[i]];
+    const lm = $('loadMsg'); if (lm) lm.textContent = 'Preparando pistas… ' + (i + 1) + ' de ' + ids.length;
+    try {
+      const blob = await getFileBlob(s.key); if (!blob) throw new Error('nofile');
+      const ab = await blob.arrayBuffer();
+      let buf = null;
+      if (s.type === 'wav') { const w = parseWav(ab); if (w) buf = makeBuffer(w.chans, w.sr); }
+      if (!buf) buf = await decode(ab);
+      if (tok !== openTok) return;
+      BUF.set(ids[i], {buf, peaks: peaksOf(buf)});
+    } catch (e) { if (tok !== openTok) return; errs.push(s.name || ids[i]); }
+    await tick();
+  }
+  if (tok !== openTok) return;
+  renderTL(); updateTools();
+  if (errs.length) setMsg('No pude leer ' + errs.length + ' grabación(es).');
+  else if (!P.tracks.length) setMsg(localStorage.getItem('grabadora.latMeasured') === '1' ? 'Toca ● para grabar la primera pista.' : 'Toca ● para grabar. Antes conviene medir el retraso en ⋯ (una sola vez).');
+  loop();
+}
+let saveT = 0;
+function saveSoon() { clearTimeout(saveT); const p = P; saveT = setTimeout(() => { if (p) putProject(p).catch(() => setMsg('No pude guardar los cambios en el teléfono.')); }, 400); }
+function saveNow() { clearTimeout(saveT); if (P) return putProject(P).catch(() => {}); }
+function edit(fn) {
+  hist.push(JSON.stringify(P.tracks)); if (hist.length > 80) hist.shift();
+  fut = [];
+  fn();
+  afterEdit();
+}
+function afterEdit() {
+  P.updated = Date.now();
+  if (sel.clip && !selClip()) sel.clip = null;
+  if (sel.track && !trackById(sel.track)) sel.track = P.tracks.length ? P.tracks[P.tracks.length - 1].id : null;
+  saveSoon(); renderTL(); updateTools();
+}
+function undo() { if (!hist.length || T.recording) return; stopIfPlaying(); fut.push(JSON.stringify(P.tracks)); P.tracks = JSON.parse(hist.pop()); afterEdit(); setMsg('Deshecho.'); }
+function redo() { if (!fut.length || T.recording) return; stopIfPlaying(); hist.push(JSON.stringify(P.tracks)); P.tracks = JSON.parse(fut.pop()); afterEdit(); setMsg('Rehecho.'); }
+function newTrack(name) {
+  const n = P.tracks.length + 1;
+  const t = {id: uid('t'), name: name || ('Pista ' + n), color: COLORS[(P.colorN || 0) % COLORS.length], vol: 100, mute: false, solo: false, clips: []};
+  P.colorN = (P.colorN || 0) + 1;
+  return t;
+}
+// Lo que se pone encima reemplaza esa parte de los clips que ya estaban
+function carve(t, a, b, keepId) {
+  const out = [];
+  for (const x of t.clips) {
+    if (x.id === keepId) { out.push(x); continue; }
+    const xa = x.start, xb = x.start + x.len;
+    if (xb <= a + EPS || xa >= b - EPS) out.push(x);
+    else if (xa >= a - EPS && xb <= b + EPS) { /* queda tapado entero */ }
+    else if (xa < a && xb > b) { out.push(Object.assign({}, x, {len: a - xa})); out.push(Object.assign({}, x, {id: uid('c'), start: b, off: x.off + (b - xa), len: xb - b})); }
+    else if (xa < a) out.push(Object.assign({}, x, {len: a - xa}));
+    else out.push(Object.assign({}, x, {start: b, off: x.off + (b - xa), len: xb - b}));
+  }
+  t.clips = out.filter(x => x.len >= 0.005);
+}
+
+/* ---------- reproducir y grabar ---------- */
+const anySolo = () => P.tracks.some(t => t.solo);
+const effGain = t => (t.mute || (anySolo() && !t.solo)) ? 0 : t.vol / 100;
+function schedule(ac, dest, from, when, only) {
+  const srcs = [], gains = new Map();
+  for (const t of P.tracks) {
+    if (only && t.id !== only) continue;
+    const g = ac.createGain(); g.gain.value = only ? t.vol / 100 : effGain(t); g.connect(dest); gains.set(t.id, g);
+    for (const c of t.clips) {
+      const cs = c.start, ce = cs + c.len;
+      if (ce <= from + 1e-6) continue;
+      const B = BUF.get(c.src); if (!B) continue;
+      const into = Math.max(0, from - cs), at = when + Math.max(0, cs - from), dur = c.len - into;
+      if (dur <= 0.001) continue;
+      const s = ac.createBufferSource(); s.buffer = B.buf;
+      const fg = ac.createGain(), f = Math.min(0.004, dur / 3);   // fundido cortito para que no suene "clic" en los cortes
+      fg.gain.setValueAtTime(0, at); fg.gain.linearRampToValueAtTime(1, at + f);
+      fg.gain.setValueAtTime(1, at + dur - f); fg.gain.linearRampToValueAtTime(0, at + dur);
+      s.connect(fg); fg.connect(g);
+      s.start(at, c.off + into, dur);
+      srcs.push(s, fg);
+    }
+  }
+  return {srcs, gains};
+}
+function curTau() { return T.playing ? T.P0 + (ctx.currentTime - T.T0) : T.pos; }
+function metroPump() {
+  if (!T.playing) return;
+  const c = ctx, bs = beatSec(), horizon = c.currentTime + 0.2;
+  for (let k = 0; k < 64; k++) {
+    const tau = T.metroN * bs, at = T.T0 + (tau - T.P0);
+    if (at > horizon) break;
+    const inCount = tau < T.P0 - 1e-6;
+    if ((inCount && T.recording) || (!inCount && P.metro)) {
+      if (at >= c.currentTime - 0.005) {
+        const cb = getClicks(), s = c.createBufferSource();
+        s.buffer = ((T.metroN % P.beats) + P.beats) % P.beats === 0 ? cb.acc : cb.reg;
+        s.connect(c.destination); s.start(Math.max(at, c.currentTime));
+        T.clicks.push(s); s.onended = () => { const i = T.clicks.indexOf(s); if (i >= 0) T.clicks.splice(i, 1); };
+      }
+    }
+    T.metroN++;
+  }
+}
+function startPlay(record) {
+  if (T.playing || T.busy) return false;
+  const c = getCtx();
+  if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+  const P0 = T.pos, cin = record ? (P.countin || 0) * barSec() : 0;
+  const end = songEnd();
+  if (!record && end <= P0 + 0.01 && !P.metro) { setMsg(end ? 'El cursor está después del final. Toca ⏮.' : 'Todavía no hay nada grabado.'); return false; }
+  const now = c.currentTime, T0 = now + 0.12 + cin;
+  T.P0 = P0; T.T0 = T0; T.playing = true; T.recording = !!record;
+  const sch = schedule(c, c.destination, P0, T0, null);
+  T.srcs = sch.srcs; T.gains = sch.gains; T.clicks = [];
+  T.metroN = Math.ceil((P0 - cin) / beatSec() - 1e-6);
+  metroPump(); T.metroTimer = setInterval(metroPump, 25);
+  T.autoEnd = record ? Infinity : (end > P0 + 0.01 ? end : Infinity);
+  if (record) { T.pre = Math.min(0.3, T0 - now - 0.04); capStart(Math.round((T0 - T.pre) * c.sampleRate)); }
+  try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => {}); } catch (e) {}
+  if (record) renderTL();
+  updateTransport(); updateTools();
+  return true;
+}
+function killSources() {
+  for (const s of T.srcs) { try { if (s.stop) s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} }
+  for (const s of T.clicks.slice()) { try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} }
+  for (const g of T.gains.values()) { try { g.disconnect(); } catch (e) {} }
+  T.srcs = []; T.clicks = []; T.gains = new Map();
+}
+// mode: 'pause' deja el cursor donde va; 'stop' lo vuelve a donde partió
+async function stopPlay(mode) {
+  if (!T.playing) return;
+  const c = ctx, tau = curTau();
+  clearInterval(T.metroTimer);
+  killSources();
+  const wasRec = T.recording;
+  T.playing = false; T.recording = false;
+  if (wake) { try { wake.release(); } catch (e) {} wake = null; }
+  if (wasRec) {
+    T.busy = true; updateTransport(); setMsg('Guardando la toma…');
+    const data = await capStop(Math.round(c.currentTime * c.sampleRate));
+    try { await finalizeTake(data, c.sampleRate); } catch (e) { setMsg('No pude guardar la toma.'); }
+    T.busy = false; T.pos = T.P0;
+  } else T.pos = mode === 'pause' ? clamp(tau, 0, 1e6) : T.P0;
+  updateTransport(); updateTools(); renderTL();
+}
+function stopIfPlaying() { if (T.playing && !T.recording) { stopPlay('pause'); } }
+async function finalizeTake(data, sr) {
+  const lat = latMs() / 1000;
+  if (!data || data.length < sr * 0.15) { setMsg('La toma quedó muy corta y no se guardó.'); return; }
+  const off = T.pre + lat, len = data.length / sr - off;
+  if (len < 0.1) { setMsg('La toma quedó muy corta y no se guardó.'); return; }
+  const sid = uid('a'), key = P.id + '/' + sid, blob = encodeWav16([data], sr);
+  try { await putFile(key, blob); }
+  catch (e) { setMsg(e && e.name === 'QuotaExceededError' ? 'No queda espacio en el teléfono para guardar la toma.' : 'No pude guardar la toma.'); return; }
+  P.sources[sid] = {key, sr, ch: 1, len: data.length, type: 'wav', size: blob.size, name: 'toma'};
+  const buf = makeBuffer([data], sr);
+  BUF.set(sid, {buf, peaks: peaksOf(buf)});
+  let newName = '';
+  edit(() => {
+    let t = trackById(T.recTrack);
+    if (!t) { t = newTrack(); P.tracks.push(t); newName = t.name; }
+    const clip = {id: uid('c'), src: sid, start: T.P0, off, len};
+    carve(t, clip.start, clip.start + len);
+    t.clips.push(clip);
+    sel = {track: t.id, clip: clip.id};
+  });
+  setMsg('Toma guardada' + (newName ? ' en ' + newName : '') + ' (' + fmtTime(len) + '). Toca ▶ para escucharla; ↶ la deshace.');
+}
+function recTarget() {
+  const t = trackById(sel.track);
+  return t && !t.clips.some(c => c.start + c.len > T.pos + EPS) ? t : null;
+}
+$('playB').addEventListener('click', () => {
+  if (!P || T.busy) return;
+  if (T.recording) { stopPlay(); return; }
+  if (T.playing) { stopPlay('pause'); return; }
+  startPlay(false);
+});
+$('stopB').addEventListener('click', () => { if (T.playing) stopPlay(); else { T.pos = 0; updateTransport(); } });
+$('homeB').addEventListener('click', () => { if (T.recording || T.busy) return; if (T.playing) { stopPlay('pause').then(() => { T.pos = 0; updateTransport(); }); } else { T.pos = 0; updateTransport(); scrollToX(0); } });
+$('recB').addEventListener('click', async () => {
+  if (!P || T.busy) return;
+  if (T.recording) { stopPlay(); return; }
+  if (T.playing) await stopPlay('pause');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setMsg('Este navegador no deja usar el micrófono.'); return; }
+  const had = !!(mic && mic.ctx === ctx && mic.stream.active);
+  if (!had) {
+    setMsg('Pidiendo el micrófono…');
+    try { await ensureMic(); } catch (e) { setMsg(micErr(e)); return; }
+    if (!(await resumeCtx())) { setMsg('Micrófono listo. Toca ● otra vez para grabar.'); return; }
+  }
+  const t = recTarget();
+  T.recTrack = t ? t.id : null;
+  if (startPlay(true)) setMsg(P.countin ? 'Conteo y graba…' : 'Grabando…');
+});
+
+/* ---------- línea de tiempo ---------- */
+let laneW = 0;
+function renderTL() {
+  if (!P || !$('content')) return;
+  const pps = P.pps, bar = barSec(), beat = beatSec(), hw = HW();
+  $('proj').style.setProperty('--hw', hw + 'px');
+  const viewW = Math.max(100, $('scroller').clientWidth - hw);
+  const tau = T.playing ? curTau() : T.pos;
+  const lenS = Math.max(songEnd() + 4 * bar, 16 * bar, (viewW / pps) + bar, tau + 4 * bar);
+  const W = Math.ceil(lenS * pps); laneW = W;
+  const barPx = bar * pps, beatPx = beat * pps;
+  const bg = beatPx >= 7 ? `background-size:${barPx}px 100%,${beatPx}px 100%` : `background-size:${barPx}px 100%,0 0`;
+  const step = barPx >= 34 ? 1 : barPx >= 17 ? 2 : barPx >= 8 ? 4 : 8, nb = Math.ceil(lenS / bar);
+  let marks = '';
+  for (let b = 0; b < nb; b += step) marks += `<span style="left:${b * barPx}px">${b + 1}</span>`;
+  let h = `<div class="rrow"><div class="corner"><button id="mixB">${$('proj').classList.contains('mixmode') ? 'Editar' : 'Mezclar'}</button></div><div class="ruler" id="ruler" style="width:${W}px">${marks}</div></div>`;
+  const solo = anySolo();
+  for (const t of P.tracks) {
+    const off = t.mute || (solo && !t.solo);
+    h += `<div class="trow${off ? ' off' : ''}" data-t="${esc(t.id)}" style="--c:${t.color}"><div class="th${t.id === sel.track ? ' act' : ''}"><div class="tn">${esc(t.name)}</div>` +
+      `<div class="bb"><button class="bm${t.mute ? ' on' : ''}" aria-label="Silenciar">M</button><button class="bs${t.solo ? ' on' : ''}" aria-label="Solo">S</button>` +
+      `<div class="vrow"><div class="sl vol" role="slider" aria-label="Volumen" style="--v:${t.vol / 200}"><div class="mk"></div><div class="f"></div><div class="k"></div></div><span class="pc">${t.vol}%</span></div></div></div>` +
+      `<div class="lane" style="width:${W}px;${bg}">` +
+      t.clips.map(c => `<div class="clip${c.id === sel.clip ? ' sel' : ''}" data-c="${esc(c.id)}" style="left:${c.start * pps}px;width:${Math.max(3, c.len * pps)}px;background:${t.color}26"><canvas></canvas></div>`).join('') +
+      (T.recording && T.recTrack === t.id ? '<div class="clip recb" id="recBlock"></div>' : '') +
+      `</div></div>`;
+  }
+  if (T.recording && !T.recTrack) h += `<div class="trow tmp"><div class="th act"><div class="tn">Pista nueva</div></div><div class="lane" style="width:${W}px;${bg}"><div class="clip recb" id="recBlock"></div></div></div>`;
+  h += `<div class="addrow"><button id="addTrk">＋ Pista</button></div><div id="ph"></div>`;
+  $('content').style.width = (hw + W) + 'px';
+  $('content').innerHTML = h;
+  // formas de onda y deslizadores
+  const rows = $('content').querySelectorAll('.trow[data-t]');
+  rows.forEach(row => {
+    const t = trackById(row.dataset.t); if (!t) return;
+    row.querySelectorAll('.clip[data-c]').forEach(el => { const c = t.clips.find(x => x.id === el.dataset.c); if (c) drawClip(el.querySelector('canvas'), c, t.color); });
+    const vs = row.querySelector('.vol');
+    makeSlider(vs, () => t.vol / 200, (f, done) => {
+      t.vol = Math.round(f * 40) * 5; if (Math.abs(t.vol - 100) <= 5) t.vol = 100;
+      row.querySelector('.pc').textContent = t.vol + '%'; applyGains(); if (done) saveSoon();
+    });
+  });
+  placeRecBlock(); placePh();
+}
+function drawClip(cv, c, color) {
+  const B = BUF.get(c.src); if (!B || !cv) return;
+  const w = cv.clientWidth, h = cv.clientHeight; if (w < 2 || h < 2) return;
+  const dpr = window.devicePixelRatio || 1, W = Math.min(4096, Math.round(w * dpr)), H = Math.round(h * dpr);
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), {p, hop, sr, vis} = B.peaks, bps = sr / hop;
+  const a0 = c.off * bps, a1 = (c.off + c.len) * bps, cols = Math.max(1, Math.floor(W / 2)), bw = W / cols, mid = H / 2;
+  g.fillStyle = color;
+  for (let i = 0; i < cols; i++) {
+    const a = Math.floor(a0 + (a1 - a0) * i / cols), b = Math.max(a + 1, Math.floor(a0 + (a1 - a0) * (i + 1) / cols));
+    let m = 0; for (let j = Math.max(0, a); j < b && j < p.length; j++) if (p[j] > m) m = p[j];
+    const amp = Math.max(dpr * 0.5, Math.min(1, m * vis) * H * 0.45);
+    g.fillRect(i * bw, mid - amp, Math.max(1, bw * 0.75), amp * 2);
+  }
+}
+function placePh() {
+  const ph = $('ph'); if (!ph) return;
+  const tau = T.playing ? curTau() : T.pos;
+  ph.style.left = (HW() + Math.max(0, tau) * P.pps) + 'px';
+  ph.classList.toggle('rec', T.recording);
+}
+function placeRecBlock() {
+  const b = $('recBlock'); if (!b) return;
+  const w = Math.max(0, curTau() - T.P0) * P.pps;
+  b.style.left = T.P0 * P.pps + 'px'; b.style.width = w + 'px';
+}
+function scrollToX(x) { $('scroller').scrollLeft = Math.max(0, x); }
+let touching = false;
+$('scroller').addEventListener('touchstart', () => { touching = true; }, {passive: true});
+$('scroller').addEventListener('touchend', () => { touching = false; }, {passive: true});
+function loop() {
+  cancelAnimationFrame(raf);
+  const step = () => {
+    if (!P || $('proj').hidden) return;
+    const tau = curTau();
+    if (T.playing && !T.recording && tau >= T.autoEnd) stopPlay();
+    // reloj
+    const bs = beatSec(), bar = barSec();
+    let txt;
+    if (T.recording && tau < T.P0) txt = 'Conteo ' + (Math.floor((tau - (T.P0 - (P.countin || 0) * bar)) / bs) + 1);
+    else { const tt = Math.max(0, tau); txt = (Math.floor(tt / bar) + 1) + '.' + (Math.floor((tt % bar) / bs + 1e-6) + 1) + ' · ' + fmtTime(tt); }
+    $('clock').textContent = txt;
+    placePh();
+    if (T.recording) {
+      placeRecBlock();
+      if (tau * P.pps > laneW - 2 * bar * P.pps) renderTL();
+    }
+    if (T.playing && !touching && !G) {
+      const sc = $('scroller'), vw = sc.clientWidth - HW(), x = Math.max(0, tau) * P.pps;
+      if (x > sc.scrollLeft + vw * 0.85 || x < sc.scrollLeft) sc.scrollLeft = Math.max(0, x - vw * 0.15);
+    }
+    // medidor del micrófono
+    if (mic && mic.an) {
+      mic.an.getFloatTimeDomainData(mic.abuf);
+      let pk = 0; for (const v of mic.abuf) { const a = v < 0 ? -v : v; if (a > pk) pk = a; }
+      mic.level = Math.max(pk, mic.level * 0.9);
+      const m = $('meter'); m.firstElementChild.style.width = Math.min(100, Math.sqrt(mic.level) * 100) + '%';
+      m.classList.toggle('hot', mic.level > 0.95);
+    }
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+function updateTransport() {
+  if (!P) return;
+  $('playB').textContent = T.playing && !T.recording ? '❚❚' : '▶';
+  $('playB').setAttribute('aria-label', T.playing && !T.recording ? 'Pausar' : 'Reproducir');
+  $('recB').classList.toggle('on', T.recording);
+  $('recB').textContent = T.recording ? '■' : '●';
+  $('recB').setAttribute('aria-label', T.recording ? 'Terminar la toma' : 'Grabar');
+  $('recB').disabled = T.busy; $('playB').disabled = T.busy;
+  if (T.recording) { const t = trackById(T.recTrack); $('recTo').textContent = 'Grabando en ' + (t ? t.name : 'pista nueva'); }
+  else { const t = recTarget(); $('recTo').textContent = '● graba en ' + (t ? t.name : 'pista nueva'); }
+  document.querySelectorAll('#proj .opts button, #proj .opts input').forEach(el => { el.disabled = T.recording || T.busy; });
+  placePh();
+}
+function updateTools() {
+  if (!P) return;
+  const s = selClip(), busy = T.recording || T.busy;
+  const inside = s && T.pos > s.c.start + MINLEN && T.pos < s.c.start + s.c.len - MINLEN;
+  $('undoB').disabled = busy || !hist.length; $('redoB').disabled = busy || !fut.length;
+  $('splitB').disabled = busy || !s; $('copyB').disabled = busy || !s; $('cutB').disabled = busy || !s;
+  $('pasteB').disabled = busy || !clipboard; $('repB').disabled = busy || !s;
+  $('nudgeL').disabled = $('nudgeR').disabled = $('delB').disabled = busy || !s;
+  $('splitB').classList.toggle('on', !!inside);
+  updateTransport();
+}
+
+/* toques en la línea de tiempo */
+function laneTime(lane, e) { const r = lane.getBoundingClientRect(); return Math.max(0, (e.clientX - r.left) / P.pps); }
+function setCursor(t) {
+  if (T.recording || T.busy) return;
+  t = Math.max(0, t);
+  if (T.playing) { stopPlay('pause').then(() => { T.pos = t; startPlay(false); }); return; }
+  T.pos = t; updateTransport(); updateTools();
+}
+$('content').addEventListener('click', e => {
+  if (!P) return;
+  if (e.target.id === 'mixB') { const on = !$('proj').classList.contains('mixmode'); $('proj').classList.toggle('mixmode', on); localStorage.setItem('grabadora.mix', on ? '1' : '0'); renderTL(); return; }
+  if (e.target.id === 'addTrk') { if (T.recording || T.busy) return; stopIfPlaying(); edit(() => { const t = newTrack(); P.tracks.push(t); sel = {track: t.id, clip: null}; }); setMsg('Pista nueva. ● graba en ella.'); return; }
+  if (e.target.id === 'ruler') { setCursor(snapIf(laneTime(e.target, e))); return; }
+  const th = e.target.closest('.th');
+  if (th) {
+    const row = th.closest('.trow'); const t = trackById(row && row.dataset.t); if (!t) return;
+    if (e.target.closest('.bm')) { t.mute = !t.mute; mixChanged(); return; }
+    if (e.target.closest('.bs')) { t.solo = !t.solo; mixChanged(); return; }
+    if (e.target.closest('.vrow')) return;
+    if (sel.track === t.id) openTrackSheet(t);
+    else { sel = {track: t.id, clip: null}; renderTL(); updateTools(); }
+    return;
+  }
+  if (e.target.classList.contains('lane')) {
+    const row = e.target.closest('.trow'); const t = trackById(row && row.dataset.t);
+    if (t) sel = {track: t.id, clip: null};
+    setCursor(snapIf(laneTime(e.target, e)));
+    renderTL(); updateTools();
+  }
+});
+function mixChanged() {
+  applyGains(); saveSoon();
+  const solo = anySolo();
+  $('content').querySelectorAll('.trow[data-t]').forEach(row => {
+    const t = trackById(row.dataset.t); if (!t) return;
+    row.querySelector('.bm').classList.toggle('on', t.mute);
+    row.querySelector('.bs').classList.toggle('on', t.solo);
+    row.classList.toggle('off', t.mute || (solo && !t.solo));
+  });
+}
+function applyGains() {
+  if (!T.playing || !ctx) return;
+  for (const t of P.tracks) { const g = T.gains.get(t.id); if (g) g.gain.setTargetAtTime(effGain(t), ctx.currentTime, 0.015); }
+}
+// mover y recortar clips con el dedo
+let G = null;
+function rowAt(y) { for (const r of $('content').querySelectorAll('.trow[data-t]')) { const b = r.getBoundingClientRect(); if (y >= b.top && y < b.bottom) return r; } return null; }
+$('content').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.clip[data-c]'); if (!el || !P || T.recording || T.busy) return;
+  const row = el.closest('.trow'), t = trackById(row.dataset.t), c = t && t.clips.find(x => x.id === el.dataset.c); if (!c) return;
+  const r = el.getBoundingClientRect(), lx = e.clientX - r.left, isSel = sel.clip === c.id;
+  let mode = 'tap';
+  if (isSel) {
+    const hz = Math.min(24, r.width / 4);
+    mode = lx < hz ? 'L' : lx > r.width - hz ? 'R' : 'M';
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  }
+  G = {id: e.pointerId, el, row, t, c, orig: Object.assign({}, c), x0: e.clientX, y0: e.clientY, mode, moved: false, isSel, lx, ns: c.start, ne: c.start + c.len, newT: t};
+});
+$('content').addEventListener('pointermove', e => {
+  if (!G || e.pointerId !== G.id) return;
+  const dx = e.clientX - G.x0, dy = e.clientY - G.y0;
+  if (!G.isSel) { if (Math.abs(dx) > 8 || Math.abs(dy) > 8) G.moved = true; return; }
+  if (!G.moved && Math.abs(dx) < 5 && Math.abs(dy) < 8) return;
+  G.moved = true;
+  const o = G.orig, dt = dx / P.pps, pps = P.pps;
+  if (G.mode === 'M') {
+    G.ns = Math.max(0, snapIf(o.start + dt));
+    G.el.style.left = G.ns * pps + 'px';
+    const r = rowAt(e.clientY);
+    if (r) { G.newT = trackById(r.dataset.t); G.el.style.transform = 'translateY(' + (r.getBoundingClientRect().top - G.row.getBoundingClientRect().top) + 'px)'; }
+  } else if (G.mode === 'L') {
+    G.ns = clamp(snapIf(o.start + dt), Math.max(0, o.start - o.off), o.start + o.len - MINLEN);
+    G.el.style.left = G.ns * pps + 'px'; G.el.style.width = (o.start + o.len - G.ns) * pps + 'px';
+  } else {
+    G.ne = clamp(snapIf(o.start + o.len + dt), o.start + MINLEN, o.start + srcDur(o.src) - o.off);
+    G.el.style.width = (G.ne - o.start) * pps + 'px';
+  }
+});
+$('content').addEventListener('pointerup', e => {
+  if (!G || e.pointerId !== G.id) return;
+  const g = G; G = null;
+  if (!g.isSel) { if (!g.moved) { sel = {track: g.t.id, clip: g.c.id}; renderTL(); updateTools(); } return; }
+  if (!g.moved) { setCursor(snapIf(g.c.start + g.lx / P.pps)); return; }
+  stopIfPlaying();
+  const o = g.orig;
+  if ((g.mode === 'M' && Math.abs(g.ns - o.start) < EPS && g.newT === g.t) || (g.mode === 'L' && Math.abs(g.ns - o.start) < EPS) || (g.mode === 'R' && Math.abs(g.ne - o.start - o.len) < EPS)) { renderTL(); return; }
+  edit(() => {
+    const c = g.t.clips.find(x => x.id === o.id); if (!c) return;
+    if (g.mode === 'M') {
+      g.t.clips = g.t.clips.filter(x => x !== c);
+      c.start = g.ns; g.newT.clips.push(c);
+      carve(g.newT, c.start, c.start + c.len, c.id);
+      sel = {track: g.newT.id, clip: c.id};
+    } else if (g.mode === 'L') {
+      const d = g.ns - o.start; c.start = g.ns; c.off = o.off + d; c.len = o.len - d;
+      carve(g.t, c.start, c.start + c.len, c.id);
+    } else { c.len = g.ne - o.start; carve(g.t, c.start, c.start + c.len, c.id); }
+  });
+});
+$('content').addEventListener('pointercancel', e => { if (G && e.pointerId === G.id) { const was = G.isSel; G = null; if (was) renderTL(); } });
+
+/* ---------- herramientas de edición ---------- */
+$('undoB').addEventListener('click', undo);
+$('redoB').addEventListener('click', redo);
+$('splitB').addEventListener('click', () => {
+  const s = selClip(); if (!s) return;
+  const cur = T.pos, c = s.c;
+  if (!(cur > c.start + MINLEN && cur < c.start + c.len - MINLEN)) { setMsg('Toca el clip elegido justo donde quieres cortarlo y después Dividir.'); return; }
+  stopIfPlaying();
+  edit(() => {
+    const x = s.t.clips.find(k => k.id === c.id), d = cur - x.start;
+    const right = Object.assign({}, x, {id: uid('c'), start: cur, off: x.off + d, len: x.len - d});
+    x.len = d; s.t.clips.push(right); sel.clip = right.id;
+  });
+  setMsg('Dividido. Quedó elegida la parte derecha.');
+});
+function copySel() { const s = selClip(); if (!s) return null; clipboard = {src: s.c.src, off: s.c.off, len: s.c.len}; return s; }
+$('copyB').addEventListener('click', () => { if (copySel()) { updateTools(); setMsg('Copiado (' + fmtLen(clipboard.len) + '). Pon el cursor y toca Pegar.'); } });
+$('cutB').addEventListener('click', () => {
+  const s = copySel(); if (!s) return; stopIfPlaying();
+  edit(() => { s.t.clips = s.t.clips.filter(x => x.id !== s.c.id); sel.clip = null; });
+  setMsg('Cortado. Pon el cursor y toca Pegar.');
+});
+$('pasteB').addEventListener('click', () => {
+  if (!clipboard) return; stopIfPlaying();
+  if (!P.sources[clipboard.src]) { setMsg('Lo copiado ya no está.'); return; }
+  const cb = clipboard, start = T.pos;
+  edit(() => {
+    let t = trackById(sel.track) || P.tracks[0];
+    if (!t) { t = newTrack(); P.tracks.push(t); }
+    const c = {id: uid('c'), src: cb.src, start, off: cb.off, len: cb.len};
+    carve(t, start, start + c.len); t.clips.push(c);
+    sel = {track: t.id, clip: c.id};
+  });
+  T.pos = start + cb.len; updateTools();
+  setMsg('Pegado. El cursor quedó al final: toca Pegar otra vez para seguir repitiendo.');
+});
+$('delB').addEventListener('click', () => {
+  const s = selClip(); if (!s) return; stopIfPlaying();
+  edit(() => { s.t.clips = s.t.clips.filter(x => x.id !== s.c.id); sel.clip = null; });
+  setMsg('Clip borrado. ↶ lo recupera.');
+});
+function nudge(d) {
+  const s = selClip(); if (!s) return; stopIfPlaying();
+  edit(() => {
+    const c = s.t.clips.find(x => x.id === s.c.id);
+    if (c.start + d < 0) { const k = -(c.start + d); if (c.len - k < MINLEN) return; c.start = 0; c.off += k; c.len -= k; }
+    else c.start += d;
+    carve(s.t, c.start, c.start + c.len, c.id);
+  });
+  setMsg('Clip corrido ' + (d < 0 ? '10 ms antes.' : '10 ms después.'));
+}
+$('nudgeL').addEventListener('click', () => nudge(-0.01));
+$('nudgeR').addEventListener('click', () => nudge(0.01));
+function fmtLen(s) {
+  const bars = s / barSec();
+  const nb = Math.round(bars * 4) / 4;
+  return Math.abs(bars - nb) < 0.02 ? (nb === 1 ? '1 compás' : String(nb).replace('.', ',') + ' compases') : s.toFixed(2).replace('.', ',') + ' s';
+}
+$('repB').addEventListener('click', () => {
+  const s = selClip(); if (!s) return;
+  const bars = s.c.len / barSec(), whole = Math.abs(bars - Math.round(bars)) < 0.02;
+  $('repInfo').textContent = 'El clip dura ' + fmtLen(s.c.len) + '. Las copias quedan una detrás de otra, desde donde termina.' + (whole ? '' : ' Para que calcen con el compás, primero recorta sus bordes con el imán en compás.');
+  $('repSheet').hidden = false;
+});
+$('repMinus').addEventListener('click', () => { $('repN').value = clamp((parseInt($('repN').value) || 1) - 1, 1, 64); });
+$('repPlus').addEventListener('click', () => { $('repN').value = clamp((parseInt($('repN').value) || 1) + 1, 1, 64); });
+$('repCancel').addEventListener('click', () => { $('repSheet').hidden = true; });
+$('repOk').addEventListener('click', () => {
+  $('repSheet').hidden = true;
+  const s = selClip(); if (!s) return; stopIfPlaying();
+  const n = clamp(parseInt($('repN').value) || 1, 1, 64);
+  let endT = 0;
+  edit(() => {
+    const c = s.t.clips.find(x => x.id === s.c.id);
+    for (let i = 1; i <= n; i++) {
+      const k = {id: uid('c'), src: c.src, start: c.start + i * c.len, off: c.off, len: c.len};
+      carve(s.t, k.start, k.start + k.len, c.id); s.t.clips.push(k); endT = k.start + k.len;
+    }
+  });
+  T.pos = endT; updateTools();
+  setMsg('Repetido ' + n + (n === 1 ? ' vez.' : ' veces.'));
+});
+
+/* ---------- opciones ---------- */
+function syncOpts() {
+  $('bpm').value = P.bpm; $('beats').value = P.beats;
+  $('cinB').textContent = P.countin ? 'Conteo: ' + P.countin + (P.countin === 1 ? ' compás' : ' compases') : 'Sin conteo';
+  $('cinB').classList.toggle('on', !!P.countin);
+  $('metroB').textContent = 'Metrónomo' + (P.metro ? ' ✓' : '');
+  $('metroB').classList.toggle('on', P.metro);
+  $('snapB').textContent = 'Imán: ' + ({bar: 'compás', beat: 'pulso', off: 'libre'})[P.snap];
+  $('snapB').classList.toggle('on', P.snap !== 'off');
+}
+function optChanged(regrid) { syncOpts(); saveSoon(); if (regrid) renderTL(); updateTransport(); }
+function setBpm(v) { if (T.playing) stopPlay('pause'); const old = barSec(); P.bpm = clamp(Math.round(v) || P.bpm, 40, 240); P.pps = P.pps * old / barSec(); optChanged(true); }
+function setBeats(v) { if (T.playing) stopPlay('pause'); P.beats = clamp(Math.round(v) || P.beats, 1, 12); optChanged(true); }
+document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+  if (!P) return;
+  const [k, d] = b.dataset.step.split(':');
+  if (k === 'bpm') setBpm(P.bpm + +d); else setBeats(P.beats + +d);
+}));
+$('bpm').addEventListener('change', () => setBpm(parseFloat($('bpm').value)));
+$('beats').addEventListener('change', () => setBeats(parseFloat($('beats').value)));
+$('cinB').addEventListener('click', () => { P.countin = ((P.countin || 0) + 1) % 3; optChanged(false); });
+$('metroB').addEventListener('click', () => { P.metro = !P.metro; optChanged(false); });
+$('snapB').addEventListener('click', () => { P.snap = ({bar: 'beat', beat: 'off', off: 'bar'})[P.snap]; optChanged(false); });
+function zoom(f) {
+  const sc = $('scroller'), vw = sc.clientWidth - HW(), center = (sc.scrollLeft + vw / 2) / P.pps;
+  P.pps = clamp(P.pps * f, 6, 600);
+  renderTL(); saveSoon();
+  sc.scrollLeft = Math.max(0, center * P.pps - vw / 2);
+}
+$('zoomIn').addEventListener('click', () => zoom(1.5));
+$('zoomOut').addEventListener('click', () => zoom(1 / 1.5));
+$('projName').addEventListener('click', () => {
+  if (!P) return;
+  const n = prompt('Nombre del proyecto', P.name);
+  if (n && n.trim()) { P.name = n.trim(); $('projName').textContent = P.name; saveSoon(); }
+});
+
+/* hoja de pista */
+let sheetT = null;
+function openTrackSheet(t) {
+  sheetT = t;
+  $('trkName').value = t.name;
+  $('trkChips').innerHTML = NAMES.map(n => `<button>${esc(n)}</button>`).join('');
+  $('trkVol').style.setProperty('--v', t.vol / 200); $('trkPct').textContent = t.vol + '%';
+  $('trkSheet').hidden = false;
+}
+$('trkChips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) $('trkName').value = b.textContent; });
+makeSlider($('trkVol'), () => sheetT ? sheetT.vol / 200 : 0, (f) => {
+  if (!sheetT) return;
+  sheetT.vol = Math.round(f * 40) * 5; if (Math.abs(sheetT.vol - 100) <= 5) sheetT.vol = 100;
+  $('trkPct').textContent = sheetT.vol + '%'; applyGains();
+});
+$('trkOk').addEventListener('click', () => {
+  const t = sheetT; $('trkSheet').hidden = true; sheetT = null; if (!t) return;
+  const n = $('trkName').value.trim();
+  if (n && n !== t.name) edit(() => { const x = trackById(t.id); if (x) x.name = n; });
+  else { saveSoon(); renderTL(); }
+  updateTransport();
+});
+$('trkDel').addEventListener('click', () => {
+  const t = sheetT; if (!t) return;
+  if (t.clips.length && !confirm('¿Borrar la pista "' + t.name + '" con sus clips? ↶ la recupera.')) return;
+  $('trkSheet').hidden = true; sheetT = null; stopIfPlaying();
+  edit(() => { P.tracks = P.tracks.filter(x => x.id !== t.id); });
+});
+
+/* ---------- menú: exportar, respaldo, importar audio ---------- */
+$('menuB').addEventListener('click', () => {
+  if (T.recording || T.busy) return;
+  stopIfPlaying();
+  showLat(); listMics();
+  $('expMsg').textContent = ''; $('saveFileB').hidden = true; outFile = null;
+  $('menuSheet').hidden = false;
+});
+$('menuOk').addEventListener('click', () => { if (!expBusy && !calBusy) $('menuSheet').hidden = true; });
+let expBusy = false;
+async function renderOffline(only, chans) {
+  const end = songEnd(); if (end <= 0) throw new Error('empty');
+  const sr = (ctx && ctx.sampleRate) || 48000, frames = Math.ceil((end + 0.05) * sr);
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const oac = new OAC(chans, frames, sr);
+  schedule(oac, oac.destination, 0, 0, only);
+  return await new Promise((res, rej) => {
+    oac.oncomplete = e => res(e.renderedBuffer);
+    const p = oac.startRendering(); if (p && p.then) p.then(res, rej);
+  });
+}
+async function runExport(kind) {
+  if (expBusy) return;
+  const msg = t => { $('expMsg').textContent = t; };
+  if (!songEnd()) { msg('Todavía no hay nada grabado.'); return; }
+  expBusy = true; $('saveFileB').hidden = true; outFile = null;
+  document.querySelectorAll('#menuSheet button').forEach(b => { b.disabled = true; });
+  const base = safeName(P.name);
+  try {
+    if (kind === 'mix') {
+      msg('Mezclando…');
+      const buf = await renderOffline(null, 2);
+      const w = await encodeWav24(buf, f => msg('Preparando el WAV… ' + Math.round(f * 100) + ' %'));
+      outFile = new File(w.parts, base + ' - mezcla.wav', {type: 'audio/wav'});
+      msg('Mezcla lista' + (w.reduced ? ', con reducción automática de picos' : '') + ' (' + fmtMB(outFile.size) + ').');
+    } else if (kind === 'tracks') {
+      const entries = [], used = new Set();
+      const list = P.tracks.filter(t => t.clips.length);
+      for (let i = 0; i < list.length; i++) {
+        const t = list[i];
+        msg('Pista ' + (i + 1) + ' de ' + list.length + ': ' + t.name + '…');
+        const mono = t.clips.every(c => (P.sources[c.src] || {}).ch === 1);
+        const buf = await renderOffline(t.id, mono ? 1 : 2);
+        const w = await encodeWav24(buf);
+        let nm = String(i + 1).padStart(2, '0') + ' ' + safeName(t.name); while (used.has(nm)) nm += '_'; used.add(nm);
+        entries.push({name: base + '/' + nm + '.wav', parts: w.parts.map(p => p instanceof Uint8Array ? p : new Uint8Array(p))});
+      }
+      msg('Armando el .zip…');
+      outFile = new File([await makeZip(entries)], base + ' - pistas.zip', {type: 'application/zip'});
+      msg('Pistas listas: ' + entries.length + ' WAV que parten todos en el compás 1, para abrirlos en el computador (' + fmtMB(outFile.size) + ').');
+    } else {
+      msg('Armando el respaldo…');
+      const entries = [], srcs = {};
+      for (const [sid, s] of Object.entries(P.sources)) {
+        const blob = await getFileBlob(s.key); if (!blob) continue;
+        const file = 'audio/' + sid + '.' + (s.type === 'wav' ? 'wav' : (extOf(s.name || '') || 'bin'));
+        srcs[sid] = {file, sr: s.sr, ch: s.ch, len: s.len, type: s.type, name: s.name};
+        entries.push({name: file, parts: [new Uint8Array(await blob.arrayBuffer())]});
+      }
+      const proj = Object.assign({}, P, {sources: srcs});
+      entries.unshift({name: 'project.json', parts: [new TextEncoder().encode(JSON.stringify({app: 'grabadora', v: 1, project: proj}))]});
+      outFile = new File([await makeZip(entries)], base + ' - respaldo.zip', {type: 'application/zip'});
+      msg('Respaldo listo (' + fmtMB(outFile.size) + '). Se carga con "Cargar respaldo" en la pantalla de proyectos.');
+    }
+    $('saveFileB').hidden = false;
+  } catch (e) {
+    msg(e && e.message === 'empty' ? 'Todavía no hay nada grabado.' : 'No se pudo preparar el archivo. Si el proyecto es muy largo, el iPhone puede quedarse sin memoria.');
+  } finally {
+    expBusy = false;
+    document.querySelectorAll('#menuSheet button').forEach(b => { b.disabled = false; });
+  }
+}
+$('expMixB').addEventListener('click', () => runExport('mix'));
+$('expTrkB').addEventListener('click', () => runExport('tracks'));
+$('backupB').addEventListener('click', () => runExport('backup'));
+$('saveFileB').addEventListener('click', () => { if (outFile) saveFile(outFile, t => { $('expMsg').textContent = t; }); });
+$('impAudioB').addEventListener('click', () => $('pickAudio').click());
+$('pickAudio').addEventListener('change', async e => {
+  const files = Array.from(e.target.files || []); e.target.value = '';
+  if (!files.length || !P) return;
+  const msg = t => { $('expMsg').textContent = t; };
+  const added = [];
+  for (const f of files) {
+    msg('Abriendo ' + f.name + '…');
+    try {
+      const buf = await decode(await f.arrayBuffer());
+      const sid = uid('a'), key = P.id + '/' + sid;
+      await putFile(key, f);
+      P.sources[sid] = {key, sr: buf.sampleRate, ch: buf.numberOfChannels, len: buf.length, type: 'file', name: f.name, size: f.size};
+      BUF.set(sid, {buf, peaks: peaksOf(buf)});
+      added.push({sid, name: stemOf(f.name), len: buf.length / buf.sampleRate});
+    } catch (err) { msg((err && err.name === 'QuotaExceededError') ? 'No queda espacio en el teléfono.' : 'No pude abrir ' + f.name + '.'); }
+  }
+  if (!added.length) return;
+  const at = T.pos;
+  edit(() => {
+    for (const a of added) {
+      const t = newTrack(a.name); t.clips.push({id: uid('c'), src: a.sid, start: at, off: 0, len: a.len});
+      P.tracks.push(t); sel = {track: t.id, clip: null};
+    }
+  });
+  msg(added.length === 1 ? 'Agregué "' + added[0].name + '" como pista nueva, desde el cursor.' : 'Agregué ' + added.length + ' pistas nuevas, desde el cursor.');
+});
+
+/* ---------- volver a los proyectos ---------- */
+async function closeProject() {
+  if (!P) return;
+  openTok++;
+  if (T.playing) await stopPlay();
+  releaseMic();
+  // borra las grabaciones que ya no usa ningún clip (deshacer se pierde al salir)
+  const used = new Set(); for (const t of P.tracks) for (const c of t.clips) used.add(c.src);
+  const gone = Object.keys(P.sources).filter(sid => !used.has(sid));
+  const keys = gone.map(sid => P.sources[sid].key);
+  for (const sid of gone) delete P.sources[sid];
+  await saveNow();
+  try { await delFiles(keys); } catch (e) {}
+  P = null; BUF = new Map(); hist = []; fut = []; clipboard = null;
+  cancelAnimationFrame(raf);
+  $('content').innerHTML = '';
+  $('proj').hidden = true; $('lib').hidden = false; document.body.classList.remove('lock');
+  renderLib();
+}
+$('back').addEventListener('click', () => { if (!T.busy) closeProject(); });
+document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden || !P) return;
+  if (T.playing) await stopPlay(T.recording ? undefined : 'pause');
+  releaseMic(); saveNow();
+});
+let rzT = 0;
+window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (P && !G) renderTL(); }, 120); });
+
+/* ---------- deslizadores ---------- */
+function makeSlider(el, get, set) {
+  let id = null;
+  const frac = e => { const r = el.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
+  const show = () => el.style.setProperty('--v', get());
+  el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {} set(frac(e), false); show(); e.preventDefault(); e.stopPropagation(); });
+  el.addEventListener('pointermove', e => { if (e.pointerId !== id) return; set(frac(e), false); show(); });
+  el.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; set(frac(e), true); show(); });
+  el.addEventListener('pointercancel', e => { if (e.pointerId !== id) return; id = null; show(); });
+}
+
+renderLib();
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Cuando llega una versión nueva, recarga una vez si estás en la lista de proyectos (no corta una grabación)
+  let hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl) { hadCtl = true; return; }
+    if (reloaded || P) return;
+    reloaded = true; location.reload();
+  });
+}
+</script>
+</body>
+</html>
