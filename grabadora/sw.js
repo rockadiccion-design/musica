@@ -1,5 +1,5 @@
 // Service worker: guarda la app en el teléfono para que abra sin conexión.
-const CACHE = 'grabadora-v2';
+const CACHE = 'grabadora-v3';
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 // cache 'reload': siempre la versión del servidor, no una copia vieja guardada por el navegador.
 self.addEventListener('install', e => {

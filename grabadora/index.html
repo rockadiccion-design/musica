@@ -133,6 +133,9 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
   <h1>Grabadora</h1>
   <p class="mut">Graba ideas por pistas con el micrófono del iPhone: una guitarra, después el bajo escuchando la guitarra, después la batería.</p>
   <button id="newB" class="pri big">＋ Proyecto nuevo</button>
+  <button id="newStemsB" class="big">＋ Proyecto desde stems (carpeta)</button>
+  <p class="mut small">Elige en Archivos la carpeta de una canción con sus pistas separadas (batería, bajo, voz…) para grabar tu parte encima. <a href="#" id="newStemsF" style="color:var(--acc)">O elige archivos sueltos o un .zip.</a></p>
+  <p id="libMsg" class="mut small" role="status" hidden></p>
   <button id="loadB" class="big">Cargar respaldo (.zip)</button>
   <p class="mut small">Usa audífonos con cable: así el micrófono no graba lo que ya suena. Los Bluetooth agregan retraso.</p>
   <button id="setB" class="big">Medir retraso y micrófono</button>
@@ -141,7 +144,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
   <div class="store">
     <p id="storeInfo" class="mut small"></p>
     <button id="persistB" hidden>Proteger del borrado automático</button>
-    <p class="mut small">Versión 2</p>
+    <p class="mut small">Versión 3</p>
   </div>
 </section>
 
@@ -214,7 +217,9 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
     <div class="row l"><button id="expMixB">Exportar mezcla (WAV)</button><button id="expTrkB">Exportar pistas (.zip)</button><button id="backupB">Guardar respaldo (.zip)</button></div>
     <p id="expMsg" class="mut small" role="status"></p>
     <div class="row l"><button id="saveFileB" class="pri" hidden>Guardar archivo</button></div>
-    <div class="row l"><button id="impAudioB">Importar audio como pista</button></div>
+    <h3>Importar stems o audio</h3>
+    <div class="row l"><button id="impDirB">Importar carpeta de stems</button><button id="impAudioB">Archivos o .zip</button></div>
+    <p class="mut small">Cada archivo queda como una pista que parte en el inicio, con su nombre (Batería, Bajo, Voz…). Desde Google Drive no funciona: descarga la carpeta a Archivos del iPhone primero.</p>
     </div>
     <div class="sec">
       <h3>Retraso de grabación</h3>
@@ -239,7 +244,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 </div>
 
 <input type="file" id="pickZip" accept=".zip,application/zip" multiple hidden>
-<input type="file" id="pickAudio" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff" multiple hidden>
+<input type="file" id="pickAudio" accept="audio/*,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff,.zip,application/zip" multiple hidden>
+<input type="file" id="pickDir" webkitdirectory multiple hidden>
 
 <script>
 'use strict';
@@ -1463,33 +1469,168 @@ $('expMixB').addEventListener('click', () => runExport('mix'));
 $('expTrkB').addEventListener('click', () => runExport('tracks'));
 $('backupB').addEventListener('click', () => runExport('backup'));
 $('saveFileB').addEventListener('click', () => { if (outFile) saveFile(outFile, t => { $('expMsg').textContent = t; }); });
-$('impAudioB').addEventListener('click', () => $('pickAudio').click());
-$('pickAudio').addEventListener('change', async e => {
-  const files = Array.from(e.target.files || []); e.target.value = '';
-  if (!files.length || !P) return;
-  const msg = t => { $('expMsg').textContent = t; };
-  const added = [];
+/* ---------- importar stems de una canción ---------- */
+const LABELS = {drums: 'Batería', drum: 'Batería', bass: 'Bajo', vocals: 'Voz', vocal: 'Voz', voice: 'Voz', other: 'Otros', guitar: 'Guitarra', piano: 'Piano'};
+const STEM_ORDER = ['Batería', 'Bajo', 'Guitarra', 'Piano', 'Otros', 'Voz'];
+const AUDIO_EXT = /\.(wav|wave|mp3|m4a|aac|flac|aif|aiff|caf|ogg|opus)$/i;
+const MIME = {wav: 'audio/wav', wave: 'audio/wav', mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac', aif: 'audio/aiff', aiff: 'audio/aiff', caf: 'audio/x-caf', ogg: 'audio/ogg', opus: 'audio/ogg'};
+const labelOf = n => LABELS[n.trim().toLowerCase()] || (n.charAt(0).toUpperCase() + n.slice(1));
+function commonPrefix(names) {
+  if (names.length < 2) return '';
+  let p = names[0];
+  for (const n of names) while (p && !n.startsWith(p)) p = p.slice(0, -1);
+  const m = p.match(/^(.*[\s_\-.])/);          // corta en un separador
+  return m ? m[1] : '';
+}
+// Junta las pistas de audio de lo elegido (archivos sueltos, carpeta o .zip). Deja fuera la mezcla exportada.
+async function collectStems(files) {
+  const items = [], bad = [];
+  let folder = '';
   for (const f of files) {
-    msg('Abriendo ' + f.name + '…');
-    try {
-      const buf = await decode(await f.arrayBuffer());
-      const sid = uid('a'), key = P.id + '/' + sid;
-      await putFile(key, f);
-      P.sources[sid] = {key, sr: buf.sampleRate, ch: buf.numberOfChannels, len: buf.length, type: 'file', name: f.name, size: f.size};
-      BUF.set(sid, {buf, peaks: peaksOf(buf)});
-      added.push({sid, name: stemOf(f.name), len: buf.length / buf.sampleRate});
-    } catch (err) { msg((err && err.name === 'QuotaExceededError') ? 'No queda espacio en el teléfono.' : 'No pude abrir ' + f.name + '.'); }
+    if (/\.zip$/i.test(f.name)) {
+      let entries;
+      try { entries = await readZip(f); } catch (e) { bad.push(f.name); continue; }
+      let n = 0;
+      for (const e of entries) {
+        if (e.name.endsWith('/') || /(^|\/)(__MACOSX|\.)/.test(e.name) || !AUDIO_EXT.test(e.name)) continue;
+        items.push({fname: baseName(e.name), get: e.blob}); n++;
+        if (!folder && e.name.includes('/')) folder = e.name.split('/').slice(-2, -1)[0];
+      }
+      if (!n) bad.push(f.name);
+      if (!folder) folder = f.name.replace(/\.zip$/i, '');
+    } else if (AUDIO_EXT.test(f.name) || (f.type || '').startsWith('audio/')) {
+      const rel = (f.webkitRelativePath || '').replace(/\\/g, '/');
+      if (/(^|\/)(__MACOSX|\.)/.test(rel)) continue;
+      if (!folder && rel.includes('/')) folder = rel.split('/').slice(-2, -1)[0];
+      items.push({fname: f.name, get: async () => f});
+    } else if (!/^\./.test(f.name)) bad.push(f.name);
   }
-  if (!added.length) return;
-  const at = T.pos;
+  const keep = items.filter(it => !/mezcla/i.test(stemOf(it.fname)));
+  const pre = commonPrefix(keep.map(it => stemOf(it.fname)));
+  for (const it of keep) { const st = stemOf(it.fname); it.name = labelOf(pre && st.length > pre.length ? st.slice(pre.length).trim() : st); }
+  const rank = n => { const i = STEM_ORDER.indexOf(n); return i < 0 ? STEM_ORDER.length : i; };
+  keep.sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, 'es'));
+  if (!folder && keep.length > 1) folder = pre.replace(/[\s_\-.]+$/, '').trim();
+  return {items: keep, bad, folder};
+}
+// Tempo aproximado desde la batería (mismo cálculo que el Mezclador)
+function estimateBpm(tracks, sr) {
+  const hop = Math.max(1, Math.round(sr / 100)), rate = sr / hop;
+  const drums = tracks.filter(t => /drum|percussion|bater/i.test(t.name));
+  const envs = [];
+  for (const t of (drums.length ? drums : tracks)) {
+    const len = t.buf.length, n = Math.floor(len / hop);
+    if (n < 100) continue;
+    const chs = [];
+    for (let c = 0; c < t.buf.numberOfChannels; c++) chs.push(t.buf.getChannelData(c));
+    const env = new Float64Array(n);
+    for (let f = 0; f < n; f++) {
+      let s = 0;
+      for (const ch of chs) for (let i = f * hop, e = i + hop; i < e; i++) s += ch[i] * ch[i];
+      env[f] = Math.sqrt(s / (hop * chs.length));
+    }
+    envs.push(env);
+  }
+  if (!envs.length) return null;
+  const n = Math.min(...envs.map(e => e.length));
+  const env = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (const e of envs) s += e[i]; env[i] = Math.log1p(s / envs.length * 10); }
+  let on = new Float64Array(n);
+  for (let i = 0; i < n; i++) on[i] = Math.max(0, env[i] - (i ? env[i - 1] : env[0]));
+  if (n >= 3) {
+    const sm = new Float64Array(n);
+    for (let i = 0; i < n; i++) sm[i] = 0.5 * on[i] + 0.25 * (i ? on[i - 1] : 0) + 0.25 * (i < n - 1 ? on[i + 1] : 0);
+    on = sm;
+  }
+  let mean = 0; for (const v of on) mean += v; mean /= n;
+  let any = false;
+  for (let i = 0; i < n; i++) { on[i] -= mean; if (on[i]) any = true; }
+  if (!any) return null;
+  const minLag = Math.max(1, Math.round(60 * rate / 240)), maxLag = Math.min(n - 1, Math.round(60 * rate / 40));
+  if (maxLag <= minLag) return null;
+  const ac = lag => { let s = 0; for (let i = 0, e = n - lag; i < e; i++) s += on[i] * on[i + lag]; return s; };
+  const acs = new Map();
+  let best = minLag, bestV = -Infinity;
+  for (let lag = minLag; lag <= maxLag; lag++) { const v = ac(lag); acs.set(lag, v); if (v > bestV) { bestV = v; best = lag; } }
+  let refined = best;
+  if (minLag < best && best < maxLag) {
+    const l = acs.get(best - 1), c = acs.get(best), r = acs.get(best + 1), den = l - 2 * c + r;
+    if (den) refined += Math.max(-0.5, Math.min(0.5, 0.5 * (l - r) / den));
+  }
+  const bpm = Math.max(40, Math.min(240, Math.round(60 * rate / refined)));
+  return bpm > 160 ? Math.round(bpm / 2) : bpm < 60 ? bpm * 2 : bpm;
+}
+let stemTarget = 'proj';
+$('impDirB').addEventListener('click', () => { stemTarget = 'proj'; $('pickDir').click(); });
+$('impAudioB').addEventListener('click', () => { stemTarget = 'proj'; $('pickAudio').click(); });
+$('newStemsB').addEventListener('click', () => { stemTarget = 'new'; $('pickDir').click(); });
+$('newStemsF').addEventListener('click', e => { e.preventDefault(); stemTarget = 'new'; $('pickAudio').click(); });
+$('pickDir').addEventListener('change', onStemsPicked);
+$('pickAudio').addEventListener('change', onStemsPicked);
+async function onStemsPicked(e) {
+  const files = Array.from(e.target.files || []), fromDir = e.target.id === 'pickDir';
+  e.target.value = '';
+  const target = stemTarget;
+  const libMsg = t => { $('libMsg').textContent = t; $('libMsg').hidden = !t; };
+  if (!files.length) { if (fromDir) (target === 'new' ? libMsg : t => { $('expMsg').textContent = t; })('El iPhone no entregó archivos de esa carpeta. Revisa que esté descargada en Archivos (en el iPhone) y tenga pistas WAV o MP3.'); return; }
+  if (target === 'new') {
+    libMsg('Revisando la carpeta…');
+    const got = await collectStems(files);
+    if (!got.items.length) { libMsg('No encontré pistas de audio en lo que elegiste.'); return; }
+    const p = newProjectObj(got.folder || 'Canción');
+    p.metro = false;
+    await putProject(p);
+    try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (err) {}
+    libMsg('');
+    await openProject(p.id);
+    if (P && P.id === p.id) await addStems(got, true);
+  } else if (P) {
+    const got = await collectStems(files);
+    if (!got.items.length) { $('expMsg').textContent = 'No encontré pistas de audio en lo que elegiste.'; return; }
+    $('menuSheet').hidden = true;
+    await addStems(got, !P.tracks.some(t => t.clips.length));
+  }
+}
+async function addStems(got, setTempo) {
+  const p = P, added = [], fails = [];
+  for (let i = 0; i < got.items.length; i++) {
+    const it = got.items[i];
+    setMsg('Cargando ' + it.name + ' (' + (i + 1) + ' de ' + got.items.length + ')…');
+    try {
+      let blob = await it.get();
+      const type = MIME[extOf(it.fname)] || blob.type || '';
+      if (type && blob.type !== type) blob = new Blob([blob], {type});
+      const buf = await decode(await blob.arrayBuffer());
+      if (P !== p) return;
+      const sid = uid('a'), key = p.id + '/' + sid;
+      await putFile(key, blob);
+      p.sources[sid] = {key, sr: buf.sampleRate, ch: buf.numberOfChannels, len: buf.length, type: 'file', name: it.fname, size: blob.size};
+      BUF.set(sid, {buf, peaks: peaksOf(buf)});
+      added.push({sid, name: it.name, buf});
+    } catch (err) {
+      if (err && err.name === 'QuotaExceededError') { setMsg('No queda espacio en el teléfono para más pistas.'); break; }
+      fails.push(it.name);
+    }
+    await tick();
+  }
+  if (!added.length || P !== p) { if (P === p && fails.length) setMsg('No pude abrir: ' + fails.join(', ') + '.'); return; }
   edit(() => {
     for (const a of added) {
-      const t = newTrack(a.name); t.clips.push({id: uid('c'), src: a.sid, start: at, off: 0, len: a.len});
-      P.tracks.push(t); sel = {track: t.id, clip: null};
+      const t = newTrack(a.name);
+      t.clips.push({id: uid('c'), src: a.sid, start: 0, off: 0, len: a.buf.length / a.buf.sampleRate});
+      P.tracks.push(t);
     }
+    const n = newTrack('Mi guitarra'); P.tracks.push(n); sel = {track: n.id, clip: null};
   });
-  msg(added.length === 1 ? 'Agregué "' + added[0].name + '" como pista nueva, desde el cursor.' : 'Agregué ' + added.length + ' pistas nuevas, desde el cursor.');
-});
+  let tempo = '';
+  if (setTempo) {
+    let b = null;
+    try { b = estimateBpm(added.map(a => ({name: a.name, buf: a.buf})), added[0].buf.sampleRate); } catch (err) {}
+    if (b) { P.bpm = b; P.pps = 150 / barSec(); syncOpts(); saveSoon(); renderTL(); tempo = ' Tempo estimado: ~' + b + ' BPM; la grilla puede no partir justo en el primer golpe de la canción.'; }
+  }
+  T.pos = 0; updateTools();
+  setMsg('Agregué ' + added.length + (added.length === 1 ? ' pista' : ' pistas') + ' desde el inicio y una pista "Mi guitarra" lista para grabar.' + (fails.length ? ' No pude abrir: ' + fails.join(', ') + '.' : '') + tempo);
+}
 
 /* ---------- volver a los proyectos ---------- */
 async function closeProject() {
