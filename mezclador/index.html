@@ -90,6 +90,12 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .trk .wv canvas{position:absolute;inset:0;width:100%;height:100%}
 .trk .ph{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;left:0;pointer-events:none}
 .trk.off .nm{opacity:.5}.trk.off canvas{opacity:.35}
+.ctl input#spd{width:3.2em}
+.lpRow{margin-top:2px}
+#lpInfo{font-size:14px;font-variant-numeric:tabular-nums}
+.sl .lp{position:absolute;top:50%;height:16px;margin-top:-8px;background:#ffd16640;border-left:2px solid #ffd166;border-right:2px solid #ffd166;pointer-events:none;border-radius:2px}
+.trk .wv .lp{position:absolute;top:0;bottom:0;background:#ffffff1c;border-left:2px solid #ffd166;border-right:2px solid #ffd166;pointer-events:none}
+.lp.dim{opacity:.4}.lp.half{border-right:0;background:none}
 .foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;min-height:20px}
 #mixMsg{color:var(--mut);font-size:14px;flex:1;min-width:0}
 .hint{font-size:13px;color:var(--mut)}
@@ -134,7 +140,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
   <div class="store">
     <p id="storeInfo" class="mut small"></p>
     <button id="persistB" hidden>Proteger del borrado automático</button>
-    <p class="mut small">Versión 4</p>
+    <p class="mut small">Versión 5</p>
   </div>
 </section>
 
@@ -148,20 +154,29 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
     <button id="play" class="pri" aria-label="Reproducir">▶</button>
     <button id="stopB" class="ic" aria-label="Detener">■</button>
     <span id="time" class="time">00:00 / 00:00</span>
-    <div id="seek" class="sl seek" role="slider" aria-label="Posición"><div class="f"></div><div class="k"></div></div>
+    <div id="seek" class="sl seek" role="slider" aria-label="Posición"><div class="lp" hidden></div><div class="f"></div><div class="k"></div></div>
   </div>
   <div class="ctl">
     <button id="cinBtn" aria-pressed="false">Conteo</button>
     <span class="g"><span class="lbl">Tempo</span><button data-step="bpm:-1" aria-label="Bajar tempo">−</button><input id="bpm" type="number" inputmode="numeric" min="40" max="240" value="120" aria-label="Tempo en BPM"><button data-step="bpm:1" aria-label="Subir tempo">+</button><span class="lbl">BPM</span></span>
     <span class="g"><span class="lbl">Pulsos</span><button data-step="beats:-1" aria-label="Menos pulsos">−</button><input id="beats" type="number" inputmode="numeric" min="1" max="12" value="4" aria-label="Pulsos por compás"><button data-step="beats:1" aria-label="Más pulsos">+</button></span>
+    <span class="g"><span class="lbl">Velocidad</span><button data-step="spd:-5" aria-label="Más lento">−</button><input id="spd" type="number" inputmode="numeric" min="30" max="150" value="100" aria-label="Velocidad en porcentaje">%<button data-step="spd:5" aria-label="Más rápido">+</button></span>
     <span id="sugg" class="mut"></span><button id="useSugg" hidden>Usar</button>
     <span class="sp"></span>
     <button id="resetB">Restablecer</button>
     <button id="exportB">Exportar WAV</button>
   </div>
+  <div class="ctl lpRow">
+    <button id="setA" aria-label="Marcar inicio del pedazo">A</button>
+    <button id="setB" aria-label="Marcar final del pedazo">B</button>
+    <button id="loopBtn" aria-pressed="false" disabled>Repetir A-B</button>
+    <span id="lpInfo" class="mut"></span>
+    <span class="sp"></span>
+    <button id="clrLoop" hidden>Borrar A-B</button>
+  </div>
   <div id="tracks" class="tracks"></div>
   <div class="foot"><span id="mixMsg" role="status"></span><button id="saveMix" class="pri" hidden>Guardar mezcla</button></div>
-  <p class="hint">M silencia · S deja sonando solo esa pista · Toca la forma de onda para saltar ahí. El conteo suena al partir desde el inicio.</p>
+  <p class="hint">M silencia · S deja sonando solo esa pista · Toca la forma de onda para saltar ahí. El conteo suena al partir desde el inicio. Velocidad cambia el tempo sin cambiar el tono. A y B marcan el pedazo; con Repetir A-B suena en loop.</p>
 </section>
 
 <div id="sheet" class="sheet" hidden>
@@ -597,21 +612,30 @@ async function openSong(id) {
   if (!tracks.length) { $('tracks').innerHTML = '<p class="loading">No pude abrir las pistas de esta canción.</p>'; return; }
   const sr = c.sampleRate, total = Math.min(...tracks.map(t => t.buf.length));
   const mx = song.mix || {};
-  S = {song, tracks, sr, total, dur: total / sr, pos: 0, playing: false, srcs: [], clickSrcs: [],
-       bpm: mx.bpm || 120, beats: mx.beats || 4, countin: !!mx.countin, est: undefined, exporting: false, mixFile: null};
+  S = {song, tracks, sr, total, dur: total / sr, pos: 0, playing: false, clickSrcs: [],
+       bpm: mx.bpm || 120, beats: mx.beats || 4, countin: !!mx.countin, est: undefined, exporting: false, mixFile: null,
+       speed: mx.speed >= 30 && mx.speed <= 150 ? mx.speed : 100,
+       loopA: mx.loopA != null && mx.loopA < total / sr ? mx.loopA : null,
+       loopB: mx.loopB != null && mx.loopB <= total / sr ? mx.loopB : null, loopOn: !!mx.loopOn,
+       eng: null, pumpT: 0, srcs: new Set()};
+  if (S.loopA == null || S.loopB == null || S.loopB - S.loopA < 0.25) { S.loopB = null; S.loopOn = false; }
   for (const t of tracks) {
     t.vol = mx.vol && mx.vol[t.name] != null ? mx.vol[t.name] : 100;
     t.mute = !!(mx.mute && mx.mute[t.name]);
     t.solo = !!(mx.solo && mx.solo[t.name]);
     t.peaks = peaksOf(t.buf, 2000);
+    t.chs = [];
+    for (let k = 0; k < t.buf.numberOfChannels; k++) t.chs.push(t.buf.getChannelData(k));
     t.g = c.createGain();
     t.g.connect(c.destination);
   }
   S.leadin = leadIn(tracks, sr, total);
   S.clicks = makeClicks(sr);
+  wsolaSetup();
   buildTracks();
   applyGains(true);
   syncCtl();
+  showLoop();
   if (errors.length) setMsg('No pude leer: ' + errors.join(', ') + '.');
   layoutMix();
   loop();
@@ -631,10 +655,10 @@ function buildTracks() {
     `<button class="bm" aria-label="Silenciar ${esc(t.label)}">M</button><button class="bs" aria-label="Solo ${esc(t.label)}">S</button>` +
     `<div class="sl vol" role="slider" aria-label="Volumen ${esc(t.label)}"><div class="f"></div><div class="k"></div></div>` +
     `<label class="pct"><input type="number" inputmode="numeric" min="0" max="100" aria-label="Volumen en porcentaje">%</label>` +
-    `<div class="wv"><canvas></canvas><div class="ph"></div></div></div>`).join('');
+    `<div class="wv"><canvas></canvas><div class="lp" hidden></div><div class="ph"></div></div></div>`).join('');
   S.tracks.forEach((t, i) => {
     const row = $('tracks').children[i];
-    t.row = row; t.cv = row.querySelector('canvas'); t.ph = row.querySelector('.ph');
+    t.row = row; t.cv = row.querySelector('canvas'); t.ph = row.querySelector('.ph'); t.lp = row.querySelector('.lp');
     t.volEl = row.querySelector('.vol'); t.pctEl = row.querySelector('.pct input');
     makeSlider(t.volEl, () => t.vol / 100, (f) => { t.vol = Math.round(f * 100); applyGains(); });
     t.pctEl.addEventListener('change', () => { const v = parseFloat(t.pctEl.value); t.vol = isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : t.vol; applyGains(); });
@@ -659,39 +683,187 @@ function applyGains(now) {
   saveMixSoon();
 }
 let saveT = 0;
+function mixOf(s) {
+  const vol = {}, mute = {}, solo = {};
+  for (const t of s.tracks) { vol[t.name] = t.vol; if (t.mute) mute[t.name] = true; if (t.solo) solo[t.name] = true; }
+  return {vol, mute, solo, bpm: s.bpm, beats: s.beats, countin: s.countin,
+          speed: s.speed, loopA: s.loopA, loopB: s.loopB, loopOn: s.loopOn};
+}
 function saveMixSoon() {
   clearTimeout(saveT);
   const s = S;
   saveT = setTimeout(() => {
     if (!s) return;
-    const vol = {}, mute = {}, solo = {};
-    for (const t of s.tracks) { vol[t.name] = t.vol; if (t.mute) mute[t.name] = true; if (t.solo) solo[t.name] = true; }
-    s.song.mix = {vol, mute, solo, bpm: s.bpm, beats: s.beats, countin: s.countin};
+    s.song.mix = mixOf(s);
     putSong(s.song).catch(() => {});
   }, 500);
 }
 function syncCtl() {
   $('bpm').value = S.bpm; $('beats').value = S.beats;
+  if (document.activeElement !== $('spd')) $('spd').value = S.speed;
+  $('spd').classList.toggle('on', S.speed !== 100);
   $('cinBtn').classList.toggle('on', S.countin);
   $('cinBtn').setAttribute('aria-pressed', S.countin);
   $('cinBtn').textContent = S.countin ? 'Conteo ✓' : 'Conteo';
 }
 function setMsg(t) { $('mixMsg').textContent = t; }
 
+/* ---------- motor de reproducción ----------
+   Las pistas se generan por pedazos cortos y se programan una detrás de otra en Web Audio.
+   Así la velocidad cambia el tempo sin cambiar el tono (WSOLA: se reordenan trocitos de 46 ms
+   con traslape) y el loop A-B salta sin cortes. Todas las pistas usan los mismos cortes,
+   calculados sobre la suma de las pistas, para que sigan juntas. */
+const LOOK = 1.0;          // segundos de audio preparados por delante
+const HOPS = 16;           // trocitos por pedazo (~0,37 s)
+function wsolaSetup() {
+  const N = S.sr > 64000 ? 4096 : 2048, Hs = N / 2, D = N >= 4096 ? 16 : 8;
+  const w = new Float32Array(N);
+  for (let i = 0; i < N; i++) w[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);   // ventanas al 50 % suman 1
+  const all = [];
+  for (const t of S.tracks) for (const ch of t.chs) all.push(ch);
+  S.ws = {N, Hs, D, w, tol: Math.round(S.sr * 0.012 / D) * D, all};
+}
+// suma de todas las pistas, de a bloques de D muestras (para buscar rápido)
+function monoDec(start, count) {
+  const {D, all} = S.ws, lim = S.total, out = new Float32Array(count);
+  for (const x of all) {
+    for (let j = 0, i = start; j < count; j++) {
+      let v = 0;
+      if (i >= 0 && i + D <= lim) { for (let e = i + D; i < e; i++) v += x[i]; }
+      else { for (let e = i + D; i < e; i++) if (i >= 0 && i < lim) v += x[i]; }
+      out[j] += v;
+    }
+  }
+  return out;
+}
+function monoFull(start, len) {
+  const lim = S.total, out = new Float32Array(len);
+  for (const x of S.ws.all) {
+    const a = Math.max(0, -start), e = Math.min(len, lim - start);
+    for (let j = a; j < e; j++) out[j] += x[start + j];
+  }
+  return out;
+}
+function bestLag(ref, cand, lags) {
+  const L = ref.length;
+  let refE = 0; for (let i = 0; i < L; i++) refE += ref[i] * ref[i];
+  if (refE < 1e-9) return -1;
+  let e = 0; for (let i = 0; i < L; i++) e += cand[i] * cand[i];
+  let best = -1, bestV = -Infinity;
+  for (let k = 0; k < lags; k++) {
+    if (k) { const o = cand[k - 1], n = cand[k + L - 1]; e += n * n - o * o; if (e < 0) e = 0; }
+    let sum = 0;
+    for (let i = 0; i < L; i++) sum += ref[i] * cand[k + i];
+    const v = sum / Math.sqrt(e + 1e-9);
+    if (v > bestV) { bestV = v; best = k; }
+  }
+  return best;
+}
+// cuánto correr el trocito que parte en a para que empalme con lo que venía sonando (nat)
+function bestOffset(nat, a) {
+  const {N, D, tol} = S.ws, ld = N / D, td = tol / D;
+  let k = bestLag(monoDec(nat, ld), monoDec(a - tol, ld + 2 * td), 2 * td + 1);
+  if (k < 0) return 0;
+  const d = k * D - tol;
+  k = bestLag(monoFull(nat, N), monoFull(a + d - D, N + 2 * D), 2 * D + 1);
+  return k < 0 ? d : d + k - D;
+}
+function loopRange() {
+  if (!S.loopOn || S.loopA == null || S.loopB == null) return null;
+  return {a: Math.round(S.loopA * S.sr), b: Math.round(S.loopB * S.sr)};
+}
+function startEngine(at, pos) {
+  const {N, Hs} = S.ws, spd = S.speed / 100, p = Math.round(pos * S.sr);
+  S.eng = {spd, a: p - Hs * spd, prev: null, lastA: -Infinity, jump: false, prime: true, flushed: false,
+           done: false, endAt: null, nextT: at, chunks: [],
+           acc: S.tracks.map(t => t.chs.map(() => new Float32Array(N)))};
+}
+function genChunk() {
+  const E = S.eng, {N, Hs, w} = S.ws, spd = E.spd, Ha = Hs * spd, lim = S.total;
+  const out = S.tracks.map(t => t.chs.map(() => new Float32Array(HOPS * Hs)));
+  let n = 0, in0 = null;
+  while (n < HOPS && !E.done) {
+    let a = E.a;
+    const lp = loopRange();
+    if (lp && !E.prime && E.lastA < lp.b && a >= lp.b) {
+      if (n > 0) break;                  // el pedazo termina justo antes del salto
+      a = lp.a + (a - lp.b); E.a = a; E.jump = true;
+    }
+    if (a >= lim) {
+      // última vuelta: suelta lo que quedaba traslapado y termina
+      if (!E.flushed) {
+        for (let ti = 0; ti < S.tracks.length; ti++) E.acc[ti].forEach((acc, c) => out[ti][c].set(acc.subarray(0, Hs), n * Hs));
+        if (in0 == null) in0 = Math.min(a, lim);
+        n++; E.flushed = true;
+      }
+      E.done = true; break;
+    }
+    let st;
+    if (E.prev == null) st = Math.round(a);
+    else if (spd === 1 && !E.jump) st = E.prev + Hs;          // a velocidad normal: copia exacta
+    else st = Math.round(a) + bestOffset(E.prev + Hs, Math.round(a));
+    for (let ti = 0; ti < S.tracks.length; ti++) {
+      const chs = S.tracks[ti].chs;
+      for (let c = 0; c < chs.length; c++) {
+        const x = chs[c], acc = E.acc[ti][c];
+        if (st >= 0 && st + N <= lim) { for (let i = 0; i < N; i++) acc[i] += w[i] * x[st + i]; }
+        else { for (let i = 0; i < N; i++) { const j = st + i; if (j >= 0 && j < lim) acc[i] += w[i] * x[j]; } }
+        if (!E.prime) out[ti][c].set(acc.subarray(0, Hs), n * Hs);
+        acc.copyWithin(0, Hs); acc.fill(0, N - Hs);
+      }
+    }
+    if (E.prime) E.prime = false;
+    else { if (in0 == null) in0 = a; n++; }
+    E.prev = st; E.lastA = a; E.a = a + Ha; E.jump = false;
+  }
+  if (!n) return null;
+  return {out, len: n * Hs, in0};
+}
+function pump() {
+  if (!S || !S.playing || !S.eng) return;
+  const c = ctx, E = S.eng;
+  if (E.nextT < c.currentTime) E.nextT = c.currentTime + 0.05;   // se atrasó: sigue desde ahora
+  let guard = 0;
+  while (!E.done && E.nextT < c.currentTime + LOOK && guard++ < 12) {
+    const ch = genChunk();
+    if (!ch) break;
+    const t0 = E.nextT, t1 = t0 + ch.len / S.sr;
+    S.tracks.forEach((t, ti) => {
+      const b = c.createBuffer(t.chs.length, ch.len, S.sr);
+      ch.out[ti].forEach((arr, k) => b.getChannelData(k).set(arr.subarray(0, ch.len)));
+      const s = c.createBufferSource();
+      s.buffer = b; s.connect(t.g);
+      s.onended = () => { try { s.disconnect(); } catch (e) {} S && S.srcs.delete(s); };
+      s.start(t0);
+      S.srcs.add(s);
+    });
+    E.chunks.push({t0, t1, in0: ch.in0, spd: E.spd});
+    E.nextT = t1;
+  }
+  if (E.done && E.endAt == null) E.endAt = E.nextT;
+}
+
 function curPos() {
   if (!S) return 0;
-  if (!S.playing) return S.pos;
-  return Math.min(S.dur, Math.max(S.startPos, S.startPos + (ctx.currentTime - S.startAt)));
+  if (!S.playing || !S.eng) return S.pos;
+  const now = ctx.currentTime, ch = S.eng.chunks;
+  while (ch.length > 1 && ch[1].t0 <= now) ch.shift();
+  if (!ch.length || now < ch[0].t0) return S.startPos;            // durante el conteo
+  const c0 = ch[0], t = Math.min(now, c0.t1);
+  return Math.max(0, Math.min(S.dur, (c0.in0 + (t - c0.t0) * S.sr * c0.spd) / S.sr));
 }
-function countinFrames() {
-  const beatF = Math.round(S.sr * 60 / S.bpm);
-  return {beatF, frames: Math.max(1, beatF * S.beats - S.leadin)};
+function countinFrames(spd) {
+  if (spd == null) spd = S.speed / 100;
+  const beatF = Math.round(S.sr * 60 / (S.bpm * spd));
+  return {beatF, frames: Math.max(1, beatF * S.beats - Math.round(S.leadin / spd))};
 }
 function play() {
   if (!S || S.playing) return;
   const c = getCtx();
   if (c.state !== 'running') c.resume();
   if (S.pos >= S.dur - 0.01) S.pos = 0;
+  const lp = S.loopOn && S.loopA != null && S.loopB != null;
+  if (lp && (S.pos < S.loopA || S.pos >= S.loopB - 0.05)) S.pos = S.loopA;   // con loop, parte en A
   const now = c.currentTime + 0.08;
   let startAt = now;
   if (S.countin && S.pos === 0) {
@@ -710,25 +882,24 @@ function play() {
     }
     startAt = now + pre;
   }
-  S.srcs = S.tracks.map(t => {
-    const s = c.createBufferSource();
-    s.buffer = t.buf; s.connect(t.g);
-    s.start(startAt, S.pos);
-    return s;
-  });
   S.startAt = startAt; S.startPos = S.pos; S.playing = true;
+  startEngine(startAt, S.pos);
+  pump();
+  clearInterval(S.pumpT);
+  S.pumpT = setInterval(pump, 60);
   $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pausar');
   try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { wake = w; }).catch(() => {}); } catch (e) {}
 }
 function stopSources() {
-  for (const s of [...S.srcs, ...S.clickSrcs]) { try { s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} }
-  S.srcs = []; S.clickSrcs = [];
+  clearInterval(S.pumpT); S.pumpT = 0;
+  for (const s of [...S.srcs, ...S.clickSrcs]) { try { s.onended = null; s.stop(); } catch (e) {} try { s.disconnect(); } catch (e) {} }
+  S.srcs.clear(); S.clickSrcs = [];
 }
 function pause(toPos) {
   if (!S) return;
   const p = toPos != null ? toPos : curPos();
   if (S.playing) stopSources();
-  S.playing = false; S.pos = p;
+  S.playing = false; S.pos = p; S.eng = null;
   $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Reproducir');
   if (wake) { try { wake.release(); } catch (e) {} wake = null; }
 }
@@ -739,6 +910,71 @@ function seekTo(t) {
   pause(t);
   if (was && t < S.dur) { S.pos = t || 0.0001; play(); }   // al saltar no vuelve a sonar el conteo
 }
+
+/* velocidad */
+function setSpeed(v) {
+  if (!S) return;
+  const nv = Math.max(30, Math.min(150, Math.round(isFinite(v) ? v : S.speed)));
+  if (nv === S.speed) { syncCtl(); return; }
+  S.speed = nv; syncCtl(); saveMixSoon();
+  if (S.playing) seekTo(curPos());
+}
+
+/* loop A-B */
+const fmtT1 = s => { s = Math.max(0, s); const d = Math.floor(s * 10 + 1e-6); return String(Math.floor(d / 600)).padStart(2, '0') + ':' + String(Math.floor(d / 10) % 60).padStart(2, '0') + ',' + (d % 10); };
+function showLoop() {
+  if (!S) return;
+  const A = S.loopA, B = S.loopB, has = A != null;
+  const els = [$('seek').querySelector('.lp'), ...S.tracks.map(t => t.lp)];
+  for (const el of els) {
+    el.hidden = !has;
+    if (!has) continue;
+    el.style.left = (A / S.dur * 100) + '%';
+    el.style.width = B != null ? ((B - A) / S.dur * 100) + '%' : '0';
+    el.classList.toggle('half', B == null);
+    el.classList.toggle('dim', B != null && !S.loopOn);
+  }
+  $('setA').classList.toggle('on', has);
+  $('setB').classList.toggle('on', B != null);
+  $('loopBtn').disabled = B == null;
+  $('loopBtn').classList.toggle('on', S.loopOn);
+  $('loopBtn').setAttribute('aria-pressed', S.loopOn);
+  $('loopBtn').textContent = S.loopOn ? 'Repitiendo A-B' : 'Repetir A-B';
+  $('clrLoop').hidden = !has;
+  $('lpInfo').textContent = has ? 'A ' + fmtT1(A) + (B != null ? ' · B ' + fmtT1(B) : ' · marca B') : 'Marca A y B para repetir un pedazo';
+}
+$('setA').addEventListener('click', () => {
+  if (!S) return;
+  const p = curPos();
+  if (p >= S.dur - 0.25) { setMsg('A tiene que quedar antes del final.'); return; }
+  S.loopA = p;
+  if (S.loopB != null && S.loopB - p < 0.25) { S.loopB = null; S.loopOn = false; }
+  showLoop(); saveMixSoon();
+  if (S.playing && S.loopOn) seekTo(p);
+});
+$('setB').addEventListener('click', () => {
+  if (!S) return;
+  const p = curPos();
+  if (S.loopA == null) { setMsg('Marca A primero.'); return; }
+  if (p - S.loopA < 0.25) { setMsg('B tiene que quedar después de A.'); return; }
+  S.loopB = p; S.loopOn = true;
+  showLoop(); saveMixSoon();
+  if (S.playing) seekTo(S.loopA);
+});
+$('loopBtn').addEventListener('click', () => {
+  if (!S || S.loopB == null) return;
+  S.loopOn = !S.loopOn;
+  showLoop(); saveMixSoon();
+  if (S.playing) seekTo(curPos());      // rehace lo ya preparado; con loop, si está fuera parte en A
+});
+$('clrLoop').addEventListener('click', () => {
+  if (!S) return;
+  const was = S.loopOn;
+  S.loopA = S.loopB = null; S.loopOn = false;
+  showLoop(); saveMixSoon();
+  if (was && S.playing) seekTo(curPos());
+});
+
 $('play').addEventListener('click', () => { if (!S) return; S.playing ? pause() : play(); });
 $('stopB').addEventListener('click', () => pause(0));
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && S.playing) pause(); });
@@ -755,7 +991,7 @@ function loop() {
   const step = () => {
     if (!S || $('mix').hidden) return;
     let p = curPos();
-    if (S.playing && p >= S.dur - 0.001) { pause(S.dur); p = S.dur; }
+    if (S.playing && S.eng && S.eng.endAt != null && ctx.currentTime >= S.eng.endAt) { pause(S.dur); p = S.dur; }
     const shown = seekDrag != null ? seekDrag * S.dur : p;
     $('time').textContent = fmtTime(shown) + ' / ' + fmtTime(S.dur);
     if (seekDrag == null) $('seek').style.setProperty('--v', S.dur ? p / S.dur : 0);
@@ -792,11 +1028,12 @@ function setBeats(v) { if (!S) return; S.beats = Math.max(1, Math.min(12, Math.r
 document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
   if (!S) return;
   const [k, d] = b.dataset.step.split(':');
-  if (k === 'bpm') setBpm(S.bpm + +d); else setBeats(S.beats + +d);
+  if (k === 'bpm') setBpm(S.bpm + +d); else if (k === 'spd') setSpeed(S.speed + +d); else setBeats(S.beats + +d);
 }));
 $('bpm').addEventListener('change', () => setBpm(parseFloat($('bpm').value)));
 $('beats').addEventListener('change', () => setBeats(parseFloat($('beats').value)));
 $('useSugg').addEventListener('click', () => { if (S && S.est) setBpm(S.est); });
+$('spd').addEventListener('change', () => setSpeed(parseFloat($('spd').value)));
 $('resetB').addEventListener('click', () => {
   if (!S) return;
   for (const t of S.tracks) { t.vol = 100; t.mute = false; t.solo = false; }
@@ -818,7 +1055,7 @@ async function exportMix() {
     const act = gains.map((g, i) => i).filter(i => gains[i] > 0);
     let cin = null;
     if (s.countin) {
-      const {beatF, frames} = countinFrames();
+      const {beatF, frames} = countinFrames(1);
       cin = new Float32Array(frames);
       for (let k = 0; k < s.beats; k++) {
         const st = k * beatF; if (st >= frames) break;
@@ -900,9 +1137,8 @@ $('back').addEventListener('click', () => {
     pause();
     clearTimeout(saveT);
     const s = S;
-    const vol = {}, mute = {}, solo = {};
-    for (const t of s.tracks) { vol[t.name] = t.vol; if (t.mute) mute[t.name] = true; if (t.solo) solo[t.name] = true; try { t.g.disconnect(); } catch (e) {} }
-    s.song.mix = {vol, mute, solo, bpm: s.bpm, beats: s.beats, countin: s.countin};
+    for (const t of s.tracks) { try { t.g.disconnect(); } catch (e) {} }
+    s.song.mix = mixOf(s);
     putSong(s.song).catch(() => {});
   }
   S = null;
