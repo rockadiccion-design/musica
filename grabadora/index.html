@@ -135,12 +135,13 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
   <button id="newB" class="pri big">＋ Proyecto nuevo</button>
   <button id="loadB" class="big">Cargar respaldo (.zip)</button>
   <p class="mut small">Usa audífonos con cable: así el micrófono no graba lo que ya suena. Los Bluetooth agregan retraso.</p>
+  <button id="setB" class="big">Medir retraso y micrófono</button>
   <div id="list"></div>
   <p id="empty" class="mut" hidden>Todavía no hay proyectos. Crea el primero.</p>
   <div class="store">
     <p id="storeInfo" class="mut small"></p>
     <button id="persistB" hidden>Proteger del borrado automático</button>
-    <p class="mut small">Versión 1</p>
+    <p class="mut small">Versión 2</p>
   </div>
 </section>
 
@@ -208,11 +209,13 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 <!-- hoja: menú del proyecto -->
 <div id="menuSheet" class="sheet" hidden>
   <div class="card">
-    <h2>Proyecto</h2>
+    <h2 id="menuTitle">Proyecto</h2>
+    <div id="projOnly">
     <div class="row l"><button id="expMixB">Exportar mezcla (WAV)</button><button id="expTrkB">Exportar pistas (.zip)</button><button id="backupB">Guardar respaldo (.zip)</button></div>
     <p id="expMsg" class="mut small" role="status"></p>
     <div class="row l"><button id="saveFileB" class="pri" hidden>Guardar archivo</button></div>
     <div class="row l"><button id="impAudioB">Importar audio como pista</button></div>
+    </div>
     <div class="sec">
       <h3>Retraso de grabación</h3>
       <p class="mut small">El iPhone graba un poco atrasado respecto a lo que escuchas. La app corre cada toma nueva este tiempo para que calce con el compás.</p>
@@ -1384,9 +1387,15 @@ $('menuB').addEventListener('click', () => {
   stopIfPlaying();
   showLat(); listMics();
   $('expMsg').textContent = ''; $('saveFileB').hidden = true; outFile = null;
+  $('menuTitle').textContent = 'Proyecto'; $('projOnly').hidden = false;
   $('menuSheet').hidden = false;
 });
-$('menuOk').addEventListener('click', () => { if (!expBusy && !calBusy) $('menuSheet').hidden = true; });
+$('setB').addEventListener('click', () => {
+  showLat(); listMics();
+  $('menuTitle').textContent = 'Retraso y micrófono'; $('projOnly').hidden = true;
+  $('menuSheet').hidden = false;
+});
+$('menuOk').addEventListener('click', () => { if (!expBusy && !calBusy) { $('menuSheet').hidden = true; if (!P) releaseMic(); } });
 let expBusy = false;
 async function renderOffline(only, chans) {
   const end = songEnd(); if (end <= 0) throw new Error('empty');
