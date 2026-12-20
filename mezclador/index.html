@@ -134,7 +134,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
   <div class="store">
     <p id="storeInfo" class="mut small"></p>
     <button id="persistB" hidden>Proteger del borrado automático</button>
-    <p class="mut small">Versión 3</p>
+    <p class="mut small">Versión 4</p>
   </div>
 </section>
 
@@ -255,6 +255,8 @@ async function renderLib() {
     return `<div class="song" data-id="${esc(s.id)}"><button class="open"><span class="t">${esc(s.name)}</span><span class="m">${s.tracks.length} ${s.tracks.length === 1 ? 'pista' : 'pistas'} · ${fmtMB(size)} · ${esc(day)}</span></button>` +
       `<button class="ic ren" aria-label="Cambiar nombre">✎</button><button class="ic del" aria-label="Borrar">🗑</button></div>`;
   }).join('');
+  songsBytes = songs.reduce((a, s) => a + (s.tracks || []).reduce((b, t) => b + (t.size || 0), 0), 0);
+  songsCount = songs.length;
   renderStore();
 }
 $('list').addEventListener('click', async e => {
@@ -269,16 +271,21 @@ $('list').addEventListener('click', async e => {
     if (confirm('¿Borrar "' + song.name + '" de este teléfono? Las pistas en tu nube no se tocan.')) { await deleteSongData(song); renderLib(); }
   }
 });
+let songsBytes = 0, songsCount = 0;
 async function renderStore() {
   const info = $('storeInfo'), b = $('persistB');
-  if (!navigator.storage || !navigator.storage.estimate) { info.textContent = ''; return; }
+  // Safari no cuenta bien las pistas guardadas en su cálculo de uso, así que sumo el tamaño real de cada canción.
+  let txt = songsCount ? 'Tus ' + songsCount + (songsCount === 1 ? ' canción ocupa ' : ' canciones ocupan ') + fmtMB(songsBytes) + ' en este teléfono.'
+                       : 'Todavía no guardas canciones en este teléfono.';
+  let quota = 0, kept = false;
   try {
-    const {usage = 0, quota = 0} = await navigator.storage.estimate();
-    const kept = navigator.storage.persisted ? await navigator.storage.persisted() : false;
-    info.textContent = 'Usas ' + fmtMB(usage) + (quota ? ' de unos ' + fmtMB(quota) + ' disponibles' : '') + ' en este teléfono. ' +
-      (kept ? 'Las canciones están protegidas del borrado automático.' : 'Si el teléfono se queda sin espacio, podría borrar las canciones guardadas aquí.');
-    b.hidden = kept || !navigator.storage.persist;
-  } catch (e) { info.textContent = ''; }
+    if (navigator.storage && navigator.storage.estimate) quota = (await navigator.storage.estimate()).quota || 0;
+    if (navigator.storage && navigator.storage.persisted) kept = await navigator.storage.persisted();
+  } catch (e) {}
+  if (quota) txt += ' La app puede usar hasta unos ' + fmtMB(Math.max(0, quota - songsBytes)) + ' más, siempre que el iPhone tenga ese espacio libre (lo ves en Ajustes > General > Almacenamiento del iPhone).';
+  if (navigator.storage && navigator.storage.persist) txt += kept ? ' Las canciones están protegidas del borrado automático.' : ' Si el teléfono se queda sin espacio, podría borrar las canciones guardadas aquí.';
+  info.textContent = txt;
+  b.hidden = kept || !(navigator.storage && navigator.storage.persist);
 }
 $('persistB').addEventListener('click', async () => {
   let ok = false;
