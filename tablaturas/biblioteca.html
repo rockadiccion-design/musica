@@ -44,6 +44,7 @@ h2{font-size:15px;margin:18px 0 6px;color:var(--mut);text-transform:uppercase;le
 .tval{font:600 14px "JetBrains Mono",monospace;min-width:92px;text-align:right}
 .sysbox{margin:14px 0 4px}
 .hdr{display:block;max-width:100%;height:auto;margin:2px 0 4px}
+.hdrt{font-weight:700;font-size:16px;margin:4px 0}
 :root .hdr{filter:light-dark(none,invert(.88))}
 .meas-flow{display:flex;flex-wrap:wrap;align-items:flex-start}
 .ms{position:relative;flex:none;cursor:pointer}
@@ -284,7 +285,8 @@ function render(){
   const n = N(), RH = 15, padT = 10;
   song.systems.forEach((sy, si) => {
     const box = document.createElement('div'); box.className = 'sysbox';
-    if (sy.hdr) { const im = new Image(); im.src = sy.hdr; im.className = 'hdr'; im.alt = ''; im.style.width = (im.naturalWidth || 0) ? '' : ''; box.appendChild(im); }
+    if (sy.hdr) { const im = new Image(); im.src = sy.hdr; im.className = 'hdr'; im.alt = ''; box.appendChild(im); }
+    else if (sy.hdrText) { const h = document.createElement('div'); h.className = 'hdrt'; h.textContent = sy.hdrText; box.appendChild(h); }
     const ms = plan.sysM[si];
     if (view === 'tab') {
       const fl = document.createElement('div'); fl.className = 'meas-flow';
