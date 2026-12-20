@@ -66,6 +66,10 @@ select,.txt{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid 
 .sys{margin-bottom:12px}
 .r{display:flex;align-items:stretch}
 .lb{width:32px;flex:none;font:700 12px/22px "JetBrains Mono",monospace;color:var(--mut)}
+.lb[data-mute]{cursor:pointer}.r.mu .c{opacity:.28}.r.mu .lb{text-decoration:line-through}
+#muteBar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px 2px;font-size:12px;color:var(--mut)}
+#muteBar button{border:1px solid var(--line);background:var(--key);color:var(--ink);border-radius:8px;min-height:34px;min-width:44px;padding:0 10px;font:700 12px "JetBrains Mono",monospace}
+#muteBar button.off{text-decoration:line-through;color:var(--mut);border-style:dashed;background:transparent}
 .c{flex:none;height:24px;display:grid;place-items:center;font:700 15px "JetBrains Mono",monospace;cursor:pointer;border-left:1px solid transparent;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
 .c.bt{border-left-color:var(--line)}
 .c.br{border-left:2px solid var(--mut)}
@@ -169,7 +173,7 @@ input[type=range]{width:100%;min-height:32px}
         <select id="bars" aria-label="Compases"><option value="1">1 compás</option><option value="2">2 compases</option><option value="3">3 compases</option><option value="4">4 compases</option><option value="8">8 compases</option></select>
         <button class="b" id="new" aria-label="Ritmo nuevo" title="Ritmo nuevo">+</button>
       </div>
-      <div id="gridBox"><div id="grid"></div></div>
+      <div id="gridBox"><div id="muteBar"></div><div id="grid"></div></div>
       <div id="hint"></div>
       <div class="row" id="editRow">
         <button class="b" id="undo">Deshacer</button>
@@ -698,7 +702,7 @@ function tick(){
         const i = s % n;
         for (const k of LK) {
           const ch = p.g[k][i];
-          if (ch !== '-' && !tr.skip.has(k + ':' + s)) { sound(k, ch, t); const id = padFor(k, ch); later(t, () => flash(id)); }
+          if (ch !== '-' && !muted.has(k) && !tr.skip.has(k + ':' + s)) { sound(k, ch, t); const id = padFor(k, ch); later(t, () => flash(id)); }
         }
         later(t, () => setPlayhead(i));
       } else if (s >= -nb) {
@@ -811,7 +815,7 @@ function renderGrid(){
     for (let i = first; i < last; i++) row += cell(i, esc(countChar(p, i % nb)));
     h += `<div class="sys" data-first="${first}">` + row + '</div>';
     for (const l of lines) {
-      row = `<div class="r end"><div class="lb" title="${esc(l.n)}">${l.k}</div>`;
+      row = `<div class="r end${muted.has(l.k) ? ' mu' : ''}"><div class="lb" data-mute="${l.k}" title="${esc(l.n)}: tocar para silenciar">${l.k}</div>`;
       for (let i = first; i < last; i++) {
         const ch = p.g[l.k][i];
         row += cell(i, esc(cellText(ch)), (ch === 'L' ? ' l' : '') + (ch === 'O' || ch === 'X' ? ' acc' : ''), ` data-l="${l.k}" role="button" aria-label="${esc(l.n)} paso ${i + 1}"`);
@@ -821,8 +825,16 @@ function renderGrid(){
     h += '</div>';
   }
   $('grid').innerHTML = h;
+  $('muteBar').innerHTML = 'Sonido:' + lines.map(l => `<button data-mute="${l.k}" class="${muted.has(l.k) ? 'off' : ''}" aria-pressed="${!muted.has(l.k)}" aria-label="${esc(l.n)} ${muted.has(l.k) ? 'silenciado' : 'sonando'}">${l.k}</button>`).join('');
   $('ascii').textContent = ascii(p);
 }
+const muted = new Set();
+$('gridBox').addEventListener('click', e => {
+  const m = e.target.closest('[data-mute]'); if (!m) return;
+  const k = m.dataset.mute; muted.has(k) ? muted.delete(k) : muted.add(k);
+  renderGrid();
+  hint(muted.size ? 'Silenciado al reproducir: ' + [...muted].join(', ') + '. Las notas siguen en la grilla.' : 'Todas las piezas suenan.');
+});
 $('grid').addEventListener('click', e => {
   const c = e.target.closest('.c[data-l]'); if (!c) return;
   const k = c.dataset.l, i = Number(c.dataset.i), l = LINES.find(x => x.k === k);
@@ -836,7 +848,7 @@ $('grid').addEventListener('click', e => {
 });
 function legend(){
   const used = new Set(); LK.forEach(k => { for (const ch of cur.g[k]) if (ch !== '-') used.add(k + ch); });
-  $('legend').innerHTML = 'Toca una casilla para cambiarla. <b>x</b> hi-hat cerrado, ride, pie · <b>o</b> golpe, hi-hat abierto · <b>X</b> crash · <b>b</b> campana · <b>O</b> acento · <b>g</b> fantasma · <b>x</b> en SD aro · <b style="color:var(--left)">o</b> en BD pie izquierdo.';
+  $('legend').innerHTML = 'Toca una casilla para cambiarla. Toca el nombre de una pieza (HH, SD…) para silenciarla al reproducir. <b>x</b> hi-hat cerrado, ride, pie · <b>o</b> golpe, hi-hat abierto · <b>X</b> crash · <b>b</b> campana · <b>O</b> acento · <b>g</b> fantasma · <b>x</b> en SD aro · <b style="color:var(--left)">o</b> en BD pie izquierdo.';
 }
 
 /* ---------- ascii ---------- */
