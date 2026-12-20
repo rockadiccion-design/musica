@@ -218,6 +218,8 @@ aside{background:var(--panel);border-radius:16px;padding:16px}
   </div>
   <input type="file" id="bkFile" accept=".json,application/json,text/plain" hidden>
   <p class="small" id="bkMsg" role="status"></p>
+  <p class="small" id="keepInfo" style="margin:6px 0"></p>
+  <button type="button" class="ghost" id="persistB" style="min-height:44px" hidden>Proteger del borrado automático</button>
 </div>
 </aside>
 </div>
@@ -971,6 +973,22 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     mergeLoaded(store.all().map(fromDoc));
     say('Listo: ' + added + ' nuevas, ' + updated + ' actualizadas' + (kept ? ', ' + kept + ' ya estaban.' : '.'));
   }
+  async function renderKeep(){
+    const info = document.getElementById('keepInfo'), b = document.getElementById('persistB');
+    const can = !!(navigator.storage && navigator.storage.persist);
+    let kept = false;
+    try { if (navigator.storage && navigator.storage.persisted) kept = await navigator.storage.persisted(); } catch(e){}
+    info.textContent = !can ? '' : kept ? 'Tus ideas están protegidas del borrado automático.' : 'Si el teléfono se queda sin espacio, podría borrar las ideas guardadas aquí.';
+    b.hidden = kept || !can;
+    return kept;
+  }
+  document.getElementById('persistB').addEventListener('click', async () => {
+    let ok = false;
+    try { ok = await navigator.storage.persist(); } catch(e){}
+    await renderKeep();
+    if (!ok) document.getElementById('keepInfo').textContent += ' El teléfono no aceptó protegerlas todavía; suele aceptarlo en la app agregada a inicio.';
+  });
+  renderKeep();
   document.getElementById('bkSave').addEventListener('click', save);
   document.getElementById('bkLoad').addEventListener('click', () => document.getElementById('bkFile').click());
   document.getElementById('bkFile').addEventListener('change', async e => {
