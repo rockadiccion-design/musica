@@ -3,7 +3,7 @@
 Tres apps web para el teléfono:
 
 - **Tablaturas rápidas** (`tablaturas/`): anotar ideas de guitarra o bajo en tablatura.
-- **Mi batería** (`bateria/`): tocar la batería en pantalla, grabar en loop y pasarlo a grilla.
+- **Mi batería** (`bateria/`): tocar la batería en pantalla, grabar en loop y pasarlo a grilla. Tiene una biblioteca de bases que se importa desde un archivo propio (no está en este repo) y queda solo en el teléfono.
 - **Mezclador** (`mezclador/`): mezclar las pistas separadas con Demucs (mute, solo, volumen, conteo con click, BPM estimado, exportar WAV).
 - **Grabadora** (`grabadora/`): grabar por pistas con el micrófono del iPhone (conteo, metrónomo, ajuste de retraso), recortar, dividir, copiar, pegar, repetir por compases, mezclar y exportar WAV.
 

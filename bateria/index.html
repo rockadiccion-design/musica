@@ -87,6 +87,18 @@ select,.txt{font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid 
 #list .open b{display:block;font-weight:600;line-height:1.2}
 #list .del{border:0;background:transparent;color:var(--mut);min-height:44px;padding:0 8px}
 #list .del.sure{color:var(--acc);font-weight:600}
+#libBox{max-height:52vh;overflow:auto;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--grid)}
+#libList{list-style:none;margin:0;padding:4px 8px}
+#libList li{padding:8px 0;border-bottom:1px solid var(--line)}
+#libList li:last-child{border-bottom:0}
+#libList .ls{font-weight:600;line-height:1.2}
+#libList .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#libList .chips button{border:1px solid var(--line);background:var(--key);border-radius:10px;padding:6px 10px;min-height:40px;font-size:14px}
+#libList .chips button.on{border-color:var(--acc);color:var(--acc);font-weight:600}
+#libList .sec{font:700 13px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding:10px 0 2px;border-bottom:0}
+.libF{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.libF input,.libF select{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--key);padding:0 10px;font-size:16px;min-width:0}
+#baseInfo{margin-top:6px;border-left:3px solid var(--acc);padding:4px 0 4px 10px;display:grid;gap:3px}
 pre{font:13px/1.35 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;background:var(--grid);border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0 0}
 details{border-top:1px solid var(--line);padding-top:10px}
 summary{font-weight:600;cursor:pointer;min-height:32px}
@@ -150,10 +162,11 @@ input[type=range]{width:100%;min-height:32px}
     <div class="card">
       <input id="name" aria-label="Nombre del ritmo" autocomplete="off">
       <div class="small" id="meta"></div>
+      <div class="small" id="baseInfo" hidden></div>
       <div class="opts" id="optsBar">
-        <select id="sig" aria-label="Compás"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="2/4">2/4</option><option value="6/8">6/8</option><option value="12/8">12/8</option></select>
+        <select id="sig" aria-label="Compás"><option value="4/4">4/4</option><option value="3/4">3/4</option><option value="2/4">2/4</option><option value="6/8">6/8</option><option value="12/8">12/8</option><option value="9/8">9/8</option><option value="15/8">15/8</option></select>
         <select id="sub" aria-label="Subdivisión"></select>
-        <select id="bars" aria-label="Compases"><option value="1">1 compás</option><option value="2">2 compases</option><option value="4">4 compases</option><option value="8">8 compases</option></select>
+        <select id="bars" aria-label="Compases"><option value="1">1 compás</option><option value="2">2 compases</option><option value="3">3 compases</option><option value="4">4 compases</option><option value="8">8 compases</option></select>
         <button class="b" id="new" aria-label="Ritmo nuevo" title="Ritmo nuevo">+</button>
       </div>
       <div id="gridBox"><div id="grid"></div></div>
@@ -169,6 +182,21 @@ input[type=range]{width:100%;min-height:32px}
     </div>
   </div>
   <div class="side">
+    <div class="card" id="libCard">
+      <h2>Biblioteca de bases</h2>
+      <p class="small" id="libWhere">Importa el archivo de tu cancionero para tener sus ritmos como bases. Se guarda solo en este teléfono.</p>
+      <div class="libF" id="libFilt" hidden>
+        <input id="libQ" type="search" placeholder="Buscar canción o banda" aria-label="Buscar en la biblioteca" autocomplete="off">
+        <select id="libSec" aria-label="Nivel"><option value="">Todas</option></select>
+      </div>
+      <div id="libBox" hidden><ul id="libList"></ul></div>
+      <div class="row">
+        <button class="b" id="libImport">Importar biblioteca</button>
+        <button class="b" id="libDel" hidden>Quitar biblioteca</button>
+      </div>
+      <input type="file" id="libFile" accept=".json,application/json,text/plain" hidden>
+      <p class="small" id="libMsg" role="status"></p>
+    </div>
     <div class="card">
       <h2>Tus ritmos</h2>
       <p class="small" id="where">Conectando…</p>
@@ -290,8 +318,10 @@ const set = Object.assign({kitVol:1, clickVol:.7, lat:null, countIn:true, clickP
 const saveSet = () => ls.set(SET_KEY, JSON.stringify(set));
 
 /* ---------- meter ---------- */
-const SIGS = {'4/4':{beats:4, unit:4}, '3/4':{beats:3, unit:4}, '2/4':{beats:2, unit:4}, '6/8':{beats:6, unit:8, group:3}, '12/8':{beats:12, unit:8, group:3}};
-const SUBS = {4:[[2,'Corcheas'],[3,'Tresillos'],[4,'Semicorcheas'],[6,'Seisillos']], 8:[[1,'Corcheas'],[2,'Semicorcheas']]};
+const SIGS = {'4/4':{beats:4, unit:4}, '3/4':{beats:3, unit:4}, '2/4':{beats:2, unit:4}, '6/8':{beats:6, unit:8, group:3}, '12/8':{beats:12, unit:8, group:3}, '9/8':{beats:9, unit:8, groups:[3,2,2,2]}, '15/8':{beats:15, unit:8, groups:[2,2,2,2,2,2,3]}};
+function groupAt(sg, beat){ if (sg.groups) { let a = 0; for (let k = 0; k < sg.groups.length; k++) { if (a === beat) return k + 1; a += sg.groups[k]; } return 0; } if (sg.group) return beat % sg.group === 0 ? beat / sg.group + 1 : 0; return beat + 1; }
+const SUBS = {4:[[2,'Corcheas'],[3,'Tresillos'],[4,'Semicorcheas'],[5,'Quintillos'],[6,'Seisillos'],[8,'Fusas'],[12,'12 por tiempo']], 8:[[1,'Corcheas'],[2,'Semicorcheas']]};
+const BARS = [1,2,3,4,8];
 const sigOf = p => SIGS[p.sig] || SIGS['4/4'];
 const perBar = p => sigOf(p).beats * p.sub;
 const total = p => perBar(p) * p.bars;
@@ -326,7 +356,7 @@ function toDoc(p){ return {id:p.id, name:String(p.name).slice(0, 80), sig:p.sig,
 function fromDoc(d){
   let g = {}; try { g = JSON.parse(d.grid || '{}'); } catch(e){}
   const sig = SIGS[d.sig] ? d.sig : '4/4';
-  const p = {id:String(d.id), name:String(d.name || 'Ritmo'), sig, sub:validSub(sig, Number(d.sub) || 4), bars:[1,2,4,8].includes(Number(d.bars)) ? Number(d.bars) : 1, bpm:Math.min(260, Math.max(30, Number(d.bpm) || 100)), created:Number(d.created) || Date.now(), updated:Number(d.updated) || Date.now(), saved:true, touched:true, g};
+  const p = {id:String(d.id), name:String(d.name || 'Ritmo'), sig, sub:validSub(sig, Number(d.sub) || 4), bars:BARS.includes(Number(d.bars)) ? Number(d.bars) : 1, bpm:Math.min(260, Math.max(30, Number(d.bpm) || 100)), created:Number(d.created) || Date.now(), updated:Number(d.updated) || Date.now(), saved:true, touched:true, g};
   fixLines(p);
   return p;
 }
@@ -621,7 +651,7 @@ function clickLevel(p, i){   // i = step inside the bar, 0..
   if (i % p.sub) return -1;
   const beat = i / p.sub, sg = sigOf(p);
   if (beat === 0) return 2;
-  if (sg.group && beat % sg.group === 0) return 1;
+  if ((sg.group || sg.groups) && groupAt(sg, beat)) return 1;
   return 0;
 }
 function startT(mode){
@@ -684,6 +714,7 @@ function tick(){
 function onHit(line, ch, t){
   if (tr.mode === 'cal') { tr.cal.taps.push(t); return; }
   if (tr.mode !== 'rec' || !ctx) return;
+  if (cur.base) ownCopy();
   const pos = (t - set.lat / 1000 - tr.T0) / tr.dur;
   if (pos < -.5) return;   // still counting in
   const abs = Math.round(pos), n = total(cur), i = ((abs % n) + n) % n;
@@ -716,6 +747,7 @@ $('bClick').addEventListener('click', () => tr.mode === 'click' ? stopT() : star
 function setBpm(v){
   v = Math.round(Math.min(260, Math.max(30, Number(v) || 100)));
   $('bpm').value = v;
+  if (cur && cur.base) { cur.bpm = v; return; }
   if (cur && cur.bpm !== v) { cur.bpm = v; changed(true); }
 }
 $('tDown').addEventListener('click', () => setBpm(cur.bpm - 1));
@@ -755,11 +787,10 @@ function cellText(ch){ return ch === '-' ? '' : ch === 'L' ? 'o' : ch; }
 function countChar(p, i){
   const sg = sigOf(p);
   if (i % p.sub === 0) {
-    const beat = i / p.sub;
-    if (sg.group) return beat % sg.group === 0 ? String(beat / sg.group + 1) : '·';
-    return String(beat + 1);
+    const n = groupAt(sg, i / p.sub);
+    return n ? String(n) : '·';
   }
-  if (p.sub % 2 === 0 && i % p.sub === p.sub / 2 && !sg.group) return '+';
+  if (p.sub % 2 === 0 && i % p.sub === p.sub / 2 && !sg.group && !sg.groups) return '+';
   return '';
 }
 function renderGrid(){
@@ -840,6 +871,7 @@ function hint(t){ $('hint').textContent = t; clearTimeout(hintTimer); hintTimer 
 function changed(soft){
   cur.updated = Date.now(); cur.touched = true;
   if (cur.example) { cur.example = false; }
+  if (cur.base) ownCopy();
   if (!soft) render(); else renderMeta();
   scheduleSave();
 }
@@ -853,10 +885,12 @@ function render(){
   $('bars').value = String(cur.bars);
   $('beatSym').textContent = (u === 8 ? '♪' : '♩') + '/min';
   renderMeta(); renderGrid(); legend(); renderList();
+  if (typeof renderBaseInfo === 'function') renderBaseInfo();
   if (typeof renderPicks === 'function' && !$('fs').hidden) renderPicks();
 }
 function renderMeta(){
   const hits = LK.reduce((a, k) => a + (cur.g[k].match(/[^-]/g) || []).length, 0);
+  if (cur.base) { $('meta').textContent = 'Base de la biblioteca: dale Reproducir y toca encima. Si la editas o grabas encima, queda una copia en Tus ritmos.'; return; }
   $('meta').textContent = (cur.saved ? 'Creado el ' + fmtDay(cur.created) : 'Ritmo nuevo, se guarda al grabar o editar') + ' · ' + hits + (hits === 1 ? ' golpe' : ' golpes');
 }
 function changeMeter(sig, sub, bars){
@@ -887,7 +921,8 @@ function openRhythm(p){
 
 /* ---------- saving ---------- */
 function setStatus(t){ $('status').textContent = t; }
-function worthSaving(p){ return !p.example && (p.saved || hasHits(p) || p.named); }
+function worthSaving(p){ return !p.example && !p.base && (p.saved || hasHits(p) || p.named); }
+function ownCopy(){ if (!cur || !cur.base) return; cur.base = false; cur.id = newId(); cur.created = cur.updated = Date.now(); cur.saved = false; hint('Quedó una copia en Tus ritmos; la base de la biblioteca no cambia.'); }
 function scheduleSave(){
   if (!worthSaving(cur)) return;
   pend.add(cur.id);
@@ -959,6 +994,7 @@ function renderList(){
   const list = rhythms.slice().sort((a, b) => b.updated - a.updated);
   let h = '';
   if (cur && cur.example) h += `<li class="cur"><span></span><button class="open" data-ex="1"><b>${esc(cur.name)}</b><span class="small">Ejemplo, no se guarda</span></button><button class="del" data-hideex="1">Ocultar</button></li>`;
+  if (cur && cur.base) h += `<li class="cur"><span></span><button class="open" data-ex="1"><b>${esc(cur.name)}</b><span class="small">Base de la biblioteca, se guarda una copia si la editas</span></button><button class="del" data-closebase="1">Cerrar</button></li>`;
   for (const r of list) {
     const shown = cur && r.id === cur.id ? cur : r;
     h += `<li class="${cur && r.id === cur.id ? 'cur' : ''}"><input type="checkbox" data-pick="${esc(r.id)}" aria-label="Elegir para exportar" ${picked.has(r.id) ? 'checked' : ''}>` +
@@ -975,6 +1011,7 @@ $('list').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.hideex) { ls.set(EX_KEY, '1'); openRhythm(blank()); return; }
   if (b.dataset.ex) return;
+  if (b.dataset.closebase) { openRhythm(blank()); return; }
   if (b.dataset.open) { const r = rhythms.find(x => x.id === b.dataset.open); if (r && r !== cur) { flush(); openRhythm(r); window.scrollTo({top:0, behavior:'smooth'}); } return; }
   if (b.dataset.del) {
     const id = b.dataset.del;
@@ -1168,6 +1205,107 @@ $('clickVol').addEventListener('input', () => { set.clickVol = Number($('clickVo
 $('lat').addEventListener('input', () => { set.lat = Number($('lat').value); saveSet(); renderSettings(); });
 $('keys').innerHTML = [['B','Bombo derecho'],['V','Bombo izquierdo'],['C','Pie del hi-hat'],['H','Hi-hat cerrado'],['G','Hi-hat abierto'],['N','Caja'],['U','Tom 1'],['I','Tom 2'],['M','Tom de piso'],['Y','Crash izq.'],['O','Crash der.'],['P','Ride'],['L','Campana del ride'],['Espacio','Reproducir o parar']].map(([k, t]) => `<b>${k}</b><span>${t}</span>`).join('');
 
+/* ---------- biblioteca de bases (archivo que se importa; queda solo en este teléfono) ---------- */
+const LIB_KEY = 'bateria.biblioteca.v1';
+var lib = null, libDelSure = false;
+try { lib = JSON.parse(ls.get(LIB_KEY) || 'null'); } catch(e){ lib = null; }
+function libItem(id){ return lib && lib.items.find(x => x.id === id); }
+function cleanLib(o){
+  const list = o && o.app === 'bateria-biblioteca' && Array.isArray(o.items) ? o.items : null;
+  if (!list) return null;
+  const items = [];
+  for (const d of list) {
+    if (!d || typeof d.id !== 'string' || !SIGS[d.sig] || !BARS.includes(Number(d.bars)) || !d.g || typeof d.g !== 'object') continue;
+    const sub = Number(d.sub); if (validSub(d.sig, sub) !== sub) continue;
+    const n = SIGS[d.sig].beats * sub * Number(d.bars), g = {};
+    let ok = true;
+    for (const k of Object.keys(d.g)) { const v = String(d.g[k]); if (!LK.includes(k) || v.length !== n || /[^XxobOgL-]/.test(v)) ok = false; else g[k] = v; }
+    if (!ok) continue;
+    const t = x => String(x == null ? '' : x).slice(0, 600);
+    items.push({id:d.id.slice(0, 40), n:Number(d.n) || 0, song:t(d.song).slice(0, 90), artist:t(d.artist).slice(0, 60), section:t(d.section).slice(0, 40), pages:t(d.pages).slice(0, 20),
+      part:t(d.part).slice(0, 60), where:t(d.where), sig:d.sig, sub, bars:Number(d.bars), bpm:d.bpm == null ? null : Math.min(260, Math.max(30, Math.round(Number(d.bpm)) || 100)),
+      bpmNote:t(d.bpmNote), g, notes:t(d.notes), leftOut:t(d.leftOut), doubts:t(d.doubts)});
+  }
+  return items.length ? {title:String(o.title || 'Biblioteca').slice(0, 80), items} : null;
+}
+function renderLib(){
+  const has = !!(lib && lib.items.length);
+  $('libFilt').hidden = $('libBox').hidden = $('libDel').hidden = !has;
+  $('libImport').textContent = has ? 'Reemplazar biblioteca' : 'Importar biblioteca';
+  $('libDel').textContent = libDelSure ? '¿Quitar todas las bases?' : 'Quitar biblioteca';
+  if (!has) { $('libWhere').textContent = 'Importa el archivo de tu cancionero para tener sus ritmos como bases. Se guarda solo en este teléfono.'; return; }
+  const songsN = new Set(lib.items.map(x => x.song + '|' + x.artist)).size;
+  $('libWhere').textContent = lib.title + ': ' + songsN + ' canciones, ' + lib.items.length + ' bases. Elige una, dale Reproducir y toca encima.';
+  const secs = [...new Set(lib.items.map(x => x.section).filter(Boolean))], sel = $('libSec'), was = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>' + secs.map(x => `<option>${esc(x)}</option>`).join('');
+  sel.value = secs.includes(was) ? was : '';
+  const norm = x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const q = norm($('libQ').value.trim()), sec = sel.value;
+  const groups = new Map();
+  for (const it of lib.items) {
+    if (sec && it.section !== sec) continue;
+    if (q && !norm(it.song + ' ' + it.artist + ' ' + it.part).includes(q)) continue;
+    const key = it.n + '|' + it.song;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(it);
+  }
+  let h = '', lastSec = null;
+  for (const its of groups.values()) {
+    const a = its[0];
+    if (!sec && a.section !== lastSec) { lastSec = a.section; h += `<li class="sec">${esc(a.section)}</li>`; }
+    h += `<li><div class="ls">${esc(a.song)}</div><div class="small">${esc(a.artist)}</div><div class="chips">` +
+      its.map(it => `<button data-base="${esc(it.id)}" class="${cur && cur.libId === it.id ? 'on' : ''}">${esc(it.part)}</button>`).join('') + '</div></li>';
+  }
+  $('libList').innerHTML = h || '<li class="small">Nada calza con la búsqueda.</li>';
+}
+function openBase(it){
+  if (tr.mode) stopT();
+  flush();
+  const now = Date.now();
+  const p = {id:newId(), name:it.song + ' · ' + it.part, sig:it.sig, sub:it.sub, bars:it.bars, bpm:it.bpm || 100, created:now, updated:now, saved:false, touched:false, base:true, libId:it.id, g:Object.assign({}, it.g)};
+  fixLines(p);
+  openRhythm(p);
+  renderLib();
+  window.scrollTo({top:0, behavior:'smooth'});
+  hint(it.bpm ? 'Base cargada. Dale Reproducir y toca encima.' : 'Base cargada. La partitura no trae tempo: ajústalo con − y +.');
+}
+function renderBaseInfo(){
+  const box = $('baseInfo'), it = cur && cur.libId ? libItem(cur.libId) : null;
+  if (!it) { box.hidden = true; box.innerHTML = ''; return; }
+  const rows = [];
+  rows.push(`<span><b>${esc(it.song)}</b> · ${esc(it.artist)} · ${esc(it.part)}${it.where ? ' · ' + esc(it.where) : ''}</span>`);
+  rows.push(`<span>Tempo de la partitura: ${it.bpm ? it.bpm + (SIGS[it.sig].unit === 8 ? ' ♪/min' : ' ♩/min') : 'no viene'}${it.bpmNote ? '. ' + esc(it.bpmNote) : ''}</span>`);
+  if (it.notes) rows.push(`<span>${esc(it.notes)}</span>`);
+  if (it.leftOut) rows.push(`<span><b>Quedó fuera:</b> ${esc(it.leftOut)}</span>`);
+  if (it.doubts) rows.push(`<span><b>Para revisar con la partitura:</b> ${esc(it.doubts)}</span>`);
+  box.innerHTML = rows.join('');
+  box.hidden = false;
+}
+$('libList').addEventListener('click', e => { const b = e.target.closest('[data-base]'); if (!b) return; const it = libItem(b.dataset.base); if (it) openBase(it); });
+$('libQ').addEventListener('input', renderLib);
+$('libSec').addEventListener('change', renderLib);
+$('libImport').addEventListener('click', () => $('libFile').click());
+$('libFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let o = null; try { o = JSON.parse(await f.text()); } catch(err){}
+  if (o && o.app === 'bateria') { $('libMsg').textContent = 'Ese archivo es un respaldo de tus ritmos: cárgalo con "Cargar respaldo".'; return; }
+  const c = cleanLib(o);
+  if (!c) { $('libMsg').textContent = 'Ese archivo no es una biblioteca de bases.'; return; }
+  lib = c; ls.set(LIB_KEY, JSON.stringify(lib));
+  let ok = false; try { ok = JSON.parse(ls.get(LIB_KEY) || 'null') !== null; } catch(err){}
+  $('libMsg').textContent = ok ? 'Listo: ' + lib.items.length + ' bases importadas.' : 'La importé, pero el teléfono no la dejó guardar: se perderá al cerrar la app.';
+  libDelSure = false; renderLib(); renderBaseInfo();
+});
+$('libDel').addEventListener('click', () => {
+  if (!libDelSure) { libDelSure = true; renderLib(); setTimeout(() => { if (libDelSure) { libDelSure = false; renderLib(); } }, 4000); return; }
+  libDelSure = false; lib = null; ls.set(LIB_KEY, 'null');
+  if (cur && cur.base) openRhythm(blank());
+  $('libMsg').textContent = 'Biblioteca quitada. Tus ritmos siguen igual.';
+  renderLib(); renderBaseInfo();
+});
+renderLib();
+
 let gridW = 0;
 new ResizeObserver(() => { const w = $('gridBox').clientWidth; if (w !== gridW && cur) { gridW = w; renderGrid(); } }).observe($('gridBox'));
 window.claude?.hot?.snapshot?.(() => ({cur}));
@@ -1176,7 +1314,7 @@ function start(d){
   drawKit(); renderSettings(); showUnlock();
   if (d && d.cur && d.cur.g && d.cur.id) {
     const c = fromDoc(Object.assign({}, d.cur, {grid:JSON.stringify(d.cur.g)}));
-    c.saved = !!d.cur.saved; c.touched = !!d.cur.touched; c.example = !!d.cur.example; c.named = !!d.cur.named;
+    c.saved = !!d.cur.saved; c.touched = !!d.cur.touched; c.example = !!d.cur.example; c.named = !!d.cur.named; c.base = !!d.cur.base; c.libId = d.cur.libId;
     if (c.example) c.name = d.cur.name;
     cur = c; render();
     if (worthSaving(cur)) rhythms.push(cur);
