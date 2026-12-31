@@ -56,6 +56,8 @@ h1{font:700 26px/1 Kalam,cursive;margin:0;flex:1}
 .lab{display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1.05;text-align:center}
 .lab small{display:block;font-size:11px;font-weight:600;color:var(--mut)}
 .lab.off{opacity:.35}
+.hz .lab{display:flex;gap:3px;align-items:baseline;justify-content:center;font-size:14px}
+.hz .lab small{display:inline}
 .fn{display:grid;place-items:center;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .fn.m{color:var(--ink);font-weight:700}
 .wood{background:var(--wood);border-radius:3px}
@@ -100,10 +102,35 @@ h1{font:700 26px/1 Kalam,cursive;margin:0;flex:1}
 .chk{display:flex;gap:10px;align-items:center;min-height:40px}
 .chk input{width:22px;height:22px;accent-color:var(--acc)}
 .note{font-size:13px;color:var(--mut);margin:0}
+/* horizontal: title, tabs and instrument on one row; menus beside the question; more room for the neck */
+body.land #top{display:flex;align-items:center;gap:8px;padding:4px 12px 0}
+body.land header{display:contents}
+body.land h1{font-size:18px;flex:none;order:0}
+body.land #tabs{order:1;flex:1;padding:0;gap:2px}
+body.land #tabs button{min-height:34px;padding:4px 6px 3px;font-size:14px;border-bottom-width:2px}
+body.land #inst{order:2}
+body.land #gear{order:3}
+body.land .seg button{min-height:34px;padding:0 10px;font-size:14px}
+body.land .btn{min-height:34px}
+body.land .btn.ic{width:36px}
+body.land #prompt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:2px 12px 0}
+body.land .ask{min-height:0;gap:8px;flex:none}
+body.land .big{font-size:26px}
+body.land .sub{font-size:14px}
+body.land .prog{margin-left:0;font-size:15px}
+body.land #opts select{min-height:32px;padding:0 6px}
+body.land #opts label{min-height:32px;font-size:14px}
+body.land #stats{flex:1 1 auto;justify-content:flex-end;font-size:13px}
+body.land #stats .r{margin-left:4px;min-height:28px}
+body.land #wrap{padding:2px 8px 4px}
+body.land #answers{grid-template-columns:repeat(12,minmax(0,1fr));padding:4px 12px 6px;gap:4px}
+body.land #answers.n7{grid-template-columns:repeat(7,minmax(0,1fr))}
+body.land #answers button{min-height:38px;font-size:14px}
 @media (prefers-reduced-motion:reduce){.c i{transition:none}.c.q i,.c.bad i{animation:none}}
 </style>
 </head>
 <body>
+<div id="top">
 <header>
   <h1>Fretboard</h1>
   <div class="seg" id="inst"><button data-i="g">Guitarra</button><button data-i="b">Bajo</button></div>
@@ -116,6 +143,7 @@ h1{font:700 26px/1 Kalam,cursive;margin:0;flex:1}
   <button data-m="scale">Escalas</button>
   <button data-m="map">Mapa</button>
 </nav>
+</div>
 <section id="prompt">
   <div class="ask" id="ask"></div>
   <div id="opts"></div>
@@ -270,11 +298,11 @@ function cellState(c){
 }
 function render(){
   const B=$('board'), H=hz(), n=TUN[S.inst].length, mf=maxFret();
-  B.className=H?'hz':'';
+  B.className=H?'hz':'';document.body.classList.toggle('land',H);
   const order=[...Array(n).keys()];
   if(H)order.reverse();else if(S.flip)order.reverse();
   const pos=(i,f)=>H?`grid-row:${i+1};grid-column:${f+2}`:`grid-row:${f+2};grid-column:${i+2}`;
-  if(H){B.style.gridTemplateColumns=`44px minmax(34px,.8fr) repeat(${mf},minmax(38px,1fr))`;B.style.gridTemplateRows=`repeat(${n},minmax(34px,1fr)) 20px`}
+  if(H){B.style.gridTemplateColumns=`38px minmax(32px,.8fr) repeat(${mf},minmax(36px,1fr))`;B.style.gridTemplateRows=`repeat(${n},minmax(28px,1fr)) 18px`}
   else{B.style.gridTemplateColumns=`26px repeat(${n},minmax(0,1fr))`;B.style.gridTemplateRows=`34px minmax(28px,.8fr) repeat(${mf},minmax(27px,1fr))`}
   const en=enabled();let h='';
   // wood behind frets 1..mf
